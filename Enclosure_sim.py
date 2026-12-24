@@ -8,50 +8,32 @@ from scipy.special import j1, struve
 
 st.set_page_config(page_title="Enclosure Simulator", layout="wide")
 
-# --- COMPACT UI STYLING (~20% TIGHTER INPUTS) ---
+# --- CLEAN COMPACT STYLING ---
 st.markdown("""
     <style>
-        /* Clear Streamlit top bar while staying compact */
         .block-container {
             padding-top: 2.5rem;
             padding-bottom: 1.0rem;
         }
-        /* Tighten vertical spacing between widgets */
         div[data-testid="stVerticalBlock"] > div {
-            gap: 0.22rem;
-        }
-        /* Shrink number input boxes, stepper buttons, and dropdowns by ~20% */
-        div[data-testid="stNumberInput"] > div,
-        div[data-testid="stNumberInput"] input,
-        div[data-testid="stNumberInput"] button,
-        div[data-baseweb="select"] > div {
-            min-height: 1.6rem !important;
-            height: 1.6rem !important;
-            padding-top: 0.05rem !important;
-            padding-bottom: 0.05rem !important;
-            font-size: 0.82rem !important;
-        }
-        /* Compact widget labels */
-        div[data-testid="stWidgetLabel"] {
-            min-height: 1.1rem !important;
-            margin-bottom: 0 !important;
+            gap: 0.35rem;
         }
         label[data-testid="stWidgetLabel"] p {
-            font-size: 0.78rem !important;
-            line-height: 1.1 !important;
-            margin-bottom: 0 !important;
+            font-size: 0.82rem !important;
+            margin-bottom: 0.05rem !important;
         }
-        /* Compact slider spacing */
-        div[data-testid="stSlider"] {
-            padding-top: 0.1rem;
-            padding-bottom: 0.1rem;
-        }
-        /* Compact column subheaders */
         h3 {
-            font-size: 1.0rem !important;
-            padding-top: 0.1rem !important;
+            font-size: 1.05rem !important;
+            padding-top: 0.15rem !important;
             padding-bottom: 0.15rem !important;
             margin-bottom: 0.1rem !important;
+        }
+        h4 {
+            font-size: 0.92rem !important;
+            color: #4da6ff;
+            padding-top: 0.2rem !important;
+            padding-bottom: 0.05rem !important;
+            margin-bottom: 0 !important;
         }
     </style>
 """, unsafe_allow_html=True)
@@ -70,14 +52,14 @@ preset = st.sidebar.selectbox(
     ["Type O End-Firing", "Type Cv2", "Type O (Down-Firing Exit)", "Type A", "Custom Manual Network"]
 )
 
-# --- TOP HEADER WITH CENTERED LOGO & COMPACT TITLES ---
+# --- TOP HEADER WITH CENTERED LOGO & TITLES ---
 logo_file = "Enclosure Simulator Logo.png"
 if os.path.exists(logo_file):
     with open(logo_file, "rb") as f:
         logo_b64 = base64.b64encode(f.read()).decode()
     st.markdown(
         f"<div style='text-align: center; margin-bottom: 0.1rem;'>"
-        f"<img src='data:image/png;base64,{logo_b64}' style='max-height: 78px; width: auto;'>"
+        f"<img src='data:image/png;base64,{logo_b64}' style='max-height: 75px; width: auto;'>"
         f"</div>",
         unsafe_allow_html=True
     )
@@ -86,37 +68,31 @@ st.markdown("<h1 style='text-align: center; font-size: 1.75rem; margin: 0.05rem 
 st.markdown(f"<div style='text-align: center; font-size: 1.05rem; font-weight: 600; color: #888888; margin: 0 0 0.25rem 0;'>{preset}</div>", unsafe_allow_html=True)
 st.markdown("<hr style='margin: 0.2rem 0 0.5rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
 
-# Default dimensions stored internally in millimeters and liters
 PRESETS = {
     "Type O End-Firing": {
-        "W": 574.0, "t": 18.0,
-        "H_low": 180.0, "L_S1_S2": 458.0, "L_S2_S3": 1544.0, "L_S3_J": 184.0,
+        "W": 574.0, "H_low": 180.0, "L_S1_S2": 458.0, "L_S2_S3": 1544.0, "L_S3_J": 184.0,
         "H_high": 368.0, "L_S6_S7": 288.0, "L_S7_S8": 434.0, "L_S8_J": 90.0,
-        "H_exit": 368.0, "L_J_S5": 288.0, "bends": 2
+        "H_exit": 368.0, "L_J_S5": 288.0, "bends": 2, "img": "diagram_type_o_end.png"
     },
     "Type Cv2": {
-        "W": 574.0, "t": 18.0,
-        "H_low": 107.0, "L_S1_S2": 540.0, "L_S2_S3": 1739.0, "L_S3_J": 107.0,
+        "W": 574.0, "H_low": 107.0, "L_S1_S2": 540.0, "L_S2_S3": 1739.0, "L_S3_J": 107.0,
         "H_high": 280.0, "L_S6_S7": 244.0, "L_S7_S8": 562.0, "L_S8_J": 43.0,
-        "H_exit": 280.0, "L_J_S5": 107.0, "bends": 2
+        "H_exit": 280.0, "L_J_S5": 107.0, "bends": 2, "img": "diagram_type_cv2.png"
     },
     "Type O (Down-Firing Exit)": {
-        "W": 574.0, "t": 18.0,
-        "H_low": 178.0, "L_S1_S2": 899.0, "L_S2_S3": 1487.0, "L_S3_J": 189.0,
+        "W": 574.0, "H_low": 178.0, "L_S1_S2": 899.0, "L_S2_S3": 1487.0, "L_S3_J": 189.0,
         "H_high": 334.0, "L_S6_S7": 244.0, "L_S7_S8": 585.0, "L_S8_J": 177.0,
-        "H_exit": 355.0, "L_J_S5": 185.0, "bends": 2
+        "H_exit": 355.0, "L_J_S5": 185.0, "bends": 2, "img": "diagram_type_o_down.png"
     },
     "Type A": {
-        "W": 574.0, "t": 18.0,
-        "H_low": 150.0, "L_S1_S2": 524.0, "L_S2_S3": 1435.0, "L_S3_J": 91.0,
+        "W": 574.0, "H_low": 150.0, "L_S1_S2": 524.0, "L_S2_S3": 1435.0, "L_S3_J": 91.0,
         "H_high": 192.0, "L_S6_S7": 359.0, "L_S7_S8": 368.0, "L_S8_J": 74.0,
-        "H_exit": 159.0, "L_J_S5": 133.0, "bends": 4
+        "H_exit": 159.0, "L_J_S5": 133.0, "bends": 4, "img": "diagram_type_a.png"
     },
     "Custom Manual Network": {
-        "W": 574.0, "t": 18.0,
-        "H_low": 180.0, "L_S1_S2": 450.0, "L_S2_S3": 1500.0, "L_S3_J": 150.0,
+        "W": 574.0, "H_low": 180.0, "L_S1_S2": 450.0, "L_S2_S3": 1500.0, "L_S3_J": 150.0,
         "H_high": 350.0, "L_S6_S7": 250.0, "L_S7_S8": 450.0, "L_S8_J": 100.0,
-        "H_exit": 350.0, "L_J_S5": 250.0, "bends": 2
+        "H_exit": 350.0, "L_J_S5": 250.0, "bends": 2, "img": ""
     }
 }
 
@@ -128,46 +104,115 @@ len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
 area_lbl = "in²" if is_imp else "cm²"
 
-# --- MAIN COLUMNS: DRIVER & GEOMETRY ---
-col1, col2, col3 = st.columns(3)
+# --- SECTION 1: DRIVER T/S PARAMETERS (4 COLUMNS x 3 ROWS) ---
+st.subheader("Driver T/S & Physical Parameters")
+d1, d2, d3, d4 = st.columns(4)
+with d1:
+    Sd_in = st.number_input(f"Sd ({area_lbl})", value=round(1225.0 / area_scale, 2), help="Effective piston radiating area")
+    Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
+    Xmax_in = st.number_input(f"Xmax ({len_lbl})", value=round(13.5 / len_scale, 3), help="Maximum one-way linear excursion")
+with d2:
+    Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
+    Qes = st.number_input("Qes", value=0.21, format="%.3f", help="Electrical Q factor at Fs")
+    Mms_g = st.number_input("Mms (g, 0=auto)", value=0.0, step=1.0, help="Moving mass including air load. Leave 0 to auto-calculate from Fs and Vas.")
+with d3:
+    Vas_in = st.number_input(f"Vas ({vol_lbl})", value=round(242.0 / vol_scale, 3), help="Equivalent compliance volume")
+    Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
+    cutout_in = st.number_input(f"Cutout Dia ({len_lbl})", value=round(424.0 / len_scale, 2), help="Baffle cutout diameter")
+with d4:
+    Bl = st.number_input("Bl (T·m)", value=35.7, help="Motor force factor")
+    Le_mh = st.number_input("Le @ 1kHz (mH)", value=1.461, help="Voice coil inductance")
+    depth_in = st.number_input(f"Driver Depth ({len_lbl})", value=round(228.0 / len_scale, 2), help="Total mounting depth of driver")
 
-with col1:
-    st.subheader("Driver T/S Parameters")
-    Sd_in = st.number_input(f"Sd ({area_lbl})", value=round(1225.0 / area_scale, 2))
-    Fs = st.number_input("Fs (Hz)", value=29.5)
-    Vas_in = st.number_input(f"Vas ({vol_lbl})", value=round(242.0 / vol_scale, 3))
-    Bl = st.number_input("Bl (T·m)", value=35.7)
-    Qms = st.number_input("Qms", value=14.0)
-    Re = st.number_input("Re (Ω)", value=5.7)
-    Le_mh = st.number_input("Le @ 1kHz (mH)", value=1.461)
-    Xmax_in = st.number_input(f"Xmax ({len_lbl})", value=round(13.5 / len_scale, 3))
-    cutout_in = st.number_input(f"Cutout Diameter ({len_lbl})", value=round(424.0 / len_scale, 2))
+st.markdown("<hr style='margin: 0.35rem 0 0.45rem 0; border-color: rgba(128,128,128,0.2);'>", unsafe_allow_html=True)
 
-with col2:
-    st.subheader("Enclosure & Low Resonator")
-    W_in = st.number_input(f"Internal Width ({len_lbl})", value=round(p_data["W"] / len_scale, 2))
-    H_low_in = st.number_input(f"Low Duct Height ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2))
-    L_S1_S2_in = st.number_input(f"S1 → S2 Length ({len_lbl})", value=round(p_data["L_S1_S2"] / len_scale, 2))
-    L_S2_S3_in = st.number_input(f"S2 → S3 Centerline ({len_lbl})", value=round(p_data["L_S2_S3"] / len_scale, 2))
-    L_S3_J_in = st.number_input(f"S3 → Junction Length ({len_lbl})", value=round(p_data["L_S3_J"] / len_scale, 2))
-    bend_factor = st.slider("180° Bend Corner-Cut Factor (× Duct Height)", 0.0, 0.5, 0.25, 0.05)
+# --- SECTION 2: ENCLOSURE DIMENSIONS & TOPOLOGY DIAGRAM ---
+dim_col, diag_col = st.columns([2.2, 1.0])
 
-with col3:
-    st.subheader("High Resonator & Shared Exit")
-    H_high_in = st.number_input(f"High Duct Height ({len_lbl})", value=round(p_data["H_high"] / len_scale, 2))
-    L_S6_S7_in = st.number_input(f"S6 → S7 Rear Length ({len_lbl})", value=round(p_data["L_S6_S7"] / len_scale, 2))
-    L_S7_S8_in = st.number_input(f"S7 → S8 Front Length ({len_lbl})", value=round(p_data["L_S7_S8"] / len_scale, 2))
-    L_S8_J_in = st.number_input(f"S8 → Junction Length ({len_lbl})", value=round(p_data["L_S8_J"] / len_scale, 2))
-    H_exit_in = st.number_input(f"Shared Exit Height ({len_lbl})", value=round(p_data["H_exit"] / len_scale, 2))
-    L_J_S5_in = st.number_input(f"Junction → S5 Mouth ({len_lbl})", value=round(p_data["L_J_S5"] / len_scale, 2))
+with dim_col:
+    w1, w2, w3 = st.columns([1.2, 1.4, 1.4])
+    W_in = w1.number_input(f"W — Internal Width ({len_lbl})", value=round(p_data["W"] / len_scale, 2), help="Internal cabinet width perpendicular to the side-view drawing")
+    bend_factor = w2.slider("180° Bend Corner-Cut", 0.0, 0.5, 0.25, 0.05, help="Acoustic path shortening factor at 180° folds (× duct height)")
+    loss = w3.number_input("Duct Viscous Loss", value=0.008, format="%.4f", help="Internal duct boundary damping factor")
 
-with st.expander("Advanced Acoustic Corrections (Displacement & Damping)"):
-    c1, c2, c3 = st.columns(3)
-    v_cone_in = c1.number_input(f"Cone Cavity Added Volume ({vol_lbl})", value=round(10.0 / vol_scale, 3))
-    v_disp_in = c2.number_input(f"Motor/Basket Displacement ({vol_lbl})", value=round(14.0 / vol_scale, 3))
-    loss = c3.number_input("Duct Wall/Viscous Loss Factor", value=0.008, format="%.4f")
+    st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
+    l1, l2, l3, l4 = st.columns(4)
+    H_low_in = l1.number_input(f"H_low ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2), help="Duct height of the low-tuned resonator")
+    L_S1_S2_in = l2.number_input(f"L1 ({len_lbl})", value=round(p_data["L_S1_S2"] / len_scale, 2), help="S1 → S2: Closed end to center of driver cone")
+    L_S2_S3_in = l3.number_input(f"L2 ({len_lbl})", value=round(p_data["L_S2_S3"] / len_scale, 2), help="S2 → S3: Centerline path length around the fold(s)")
+    L_S3_J_in = l4.number_input(f"L3 ({len_lbl})", value=round(p_data["L_S3_J"] / len_scale, 2), help="S3 → J: Final turn into the merge junction")
 
+    st.markdown("<h4>High Resonator (Orange/Red Chamber)</h4>", unsafe_allow_html=True)
+    h1, h2, h3, h4 = st.columns(4)
+    H_high_in = h1.number_input(f"H_high ({len_lbl})", value=round(p_data["H_high"] / len_scale, 2), help="Duct height of the high-tuned resonator")
+    L_S6_S7_in = h2.number_input(f"H1 ({len_lbl})", value=round(p_data["L_S6_S7"] / len_scale, 2), help="S6 → S7: Rear wall to center of driver magnet")
+    L_S7_S8_in = h3.number_input(f"H2 ({len_lbl})", value=round(p_data["L_S7_S8"] / len_scale, 2), help="S7 → S8: Center of driver magnet to throat start")
+    L_S8_J_in = h4.number_input(f"H3 ({len_lbl})", value=round(p_data["L_S8_J"] / len_scale, 2), help="S8 → J: Throat length into the merge junction")
 
+    st.markdown("<h4>Shared Exit & Volume Corrections</h4>", unsafe_allow_html=True)
+    e1, e2, e3, e4 = st.columns(4)
+    H_exit_in = e1.number_input(f"H_exit ({len_lbl})", value=round(p_data["H_exit"] / len_scale, 2), help="Height of the shared exit mouth")
+    L_J_S5_in = e2.number_input(f"E1 ({len_lbl})", value=round(p_data["L_J_S5"] / len_scale, 2), help="J → S5: Length of shared exit from junction to mouth")
+    v_cone_in = e3.number_input(f"V_cone ({vol_lbl})", value=round(10.0 / vol_scale, 3), help="Air volume inside cone/cutout added to low resonator")
+    v_disp_in = e4.number_input(f"V_disp ({vol_lbl})", value=round(14.0 / vol_scale, 3), help="Motor/basket volume subtracted from high resonator")
+
+with diag_col:
+    st.subheader("Topology Reference")
+    diag_file = p_data["img"]
+    if diag_file and os.path.exists(diag_file):
+        st.image(diag_file, use_container_width=True)
+    else:
+        st.info(
+            f"**{preset} Diagram**\n\n"
+            f"Upload `{diag_file or 'diagram_custom.png'}` to GitHub to display the reference drawing here.\n\n"
+            "• **Low:** `H_low`, `L1`, `L2`, `L3`\n"
+            "• **High:** `H_high`, `H1`, `H2`, `H3`\n"
+            "• **Exit:** `H_exit`, `E1`"
+        )
+
+# --- SECTION 2: ENCLOSURE DIMENSIONS & TOPOLOGY DIAGRAM ---
+dim_col, diag_col = st.columns([2.2, 1.0])
+
+with dim_col:
+    w1, w2, w3 = st.columns([1.2, 1.4, 1.4])
+    W_in = w1.number_input(f"Enclosure Internal Width W ({len_lbl})", value=round(p_data["W"] / len_scale, 2))
+    bend_factor = w2.slider("180° Bend Corner-Cut Factor", 0.0, 0.5, 0.25, 0.05)
+    loss = w3.number_input("Duct Wall/Viscous Loss", value=0.008, format="%.4f")
+
+    st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
+    l1, l2, l3, l4 = st.columns(4)
+    H_low_in = l1.number_input(f"H_low: Duct Height ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2))
+    L_S1_S2_in = l2.number_input(f"L1: S1 → S2 ({len_lbl})", value=round(p_data["L_S1_S2"] / len_scale, 2))
+    L_S2_S3_in = l3.number_input(f"L2: S2 → S3 ({len_lbl})", value=round(p_data["L_S2_S3"] / len_scale, 2))
+    L_S3_J_in = l4.number_input(f"L3: S3 → J ({len_lbl})", value=round(p_data["L_S3_J"] / len_scale, 2))
+
+    st.markdown("<h4>High Resonator (Orange/Red Chamber)</h4>", unsafe_allow_html=True)
+    h1, h2, h3, h4 = st.columns(4)
+    H_high_in = h1.number_input(f"H_high: Duct Height ({len_lbl})", value=round(p_data["H_high"] / len_scale, 2))
+    L_S6_S7_in = h2.number_input(f"H1: S6 → S7 ({len_lbl})", value=round(p_data["L_S6_S7"] / len_scale, 2))
+    L_S7_S8_in = h3.number_input(f"H2: S7 → S8 ({len_lbl})", value=round(p_data["L_S7_S8"] / len_scale, 2))
+    L_S8_J_in = h4.number_input(f"H3: S8 → J ({len_lbl})", value=round(p_data["L_S8_J"] / len_scale, 2))
+
+    st.markdown("<h4>Shared Exit & Volume Corrections</h4>", unsafe_allow_html=True)
+    e1, e2, e3, e4 = st.columns(4)
+    H_exit_in = e1.number_input(f"H_exit: Mouth Height ({len_lbl})", value=round(p_data["H_exit"] / len_scale, 2))
+    L_J_S5_in = e2.number_input(f"E1: J → S5 Mouth ({len_lbl})", value=round(p_data["L_J_S5"] / len_scale, 2))
+    v_cone_in = e3.number_input(f"V_cone: Cone Vol ({vol_lbl})", value=round(10.0 / vol_scale, 3))
+    v_disp_in = e4.number_input(f"V_disp: Motor Vol ({vol_lbl})", value=round(14.0 / vol_scale, 3))
+
+with diag_col:
+    st.subheader("Topology Reference")
+    diag_file = p_data["img"]
+    if diag_file and os.path.exists(diag_file):
+        st.image(diag_file, use_container_width=True)
+    else:
+        st.info(
+            f"**{preset} Diagram Placeholder**\n\n"
+            f"Upload `{diag_file or 'diagram_custom.png'}` to GitHub to display the labeled reference drawing here.\n\n"
+            "• **Low:** `H_low`, `L1` (S1→S2), `L2` (S2→S3), `L3` (S3→J)\n"
+            "• **High:** `H_high`, `H1` (S6→S7), `H2` (S7→S8), `H3` (S8→J)\n"
+            "• **Exit:** `H_exit`, `E1` (J→S5)"
+        )
 # --- CONVERT INPUTS TO SI UNITS ---
 rho, c = 1.204, 343.0
 Sd = (Sd_in * area_scale) * 1e-4
@@ -175,6 +220,7 @@ Vas = (Vas_in * vol_scale) * 1e-3
 Le = Le_mh * 1e-3
 Xmax_mm = Xmax_in * len_scale
 cutout_m = (cutout_in * len_scale) * 1e-3
+depth_m = (depth_in * len_scale) * 1e-3
 
 W = (W_in * len_scale) * 1e-3
 H_low = (H_low_in * len_scale) * 1e-3
@@ -202,7 +248,7 @@ else:
 # --- SOLVER ---
 Cms = Vas / (rho * c**2 * Sd**2)
 ws = 2 * np.pi * Fs
-Mms = 1.0 / (ws**2 * Cms)
+Mms = (Mms_g * 1e-3) if Mms_g > 0 else (1.0 / (ws**2 * Cms))
 Rms = ws * Mms / Qms
 
 def simulate_freq(f):
