@@ -48,10 +48,21 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# --- SIDEBAR: UNITS, DRIVE, ARRAY & TOPOLOGY ---
+# --- SIDEBAR: UNITS, ENVIRONMENT, DRIVE & ARRAY ---
 st.sidebar.header("1. Global & Drive Settings")
 units = st.sidebar.radio("Measurement Units", ["Metric (mm, L, cm²)", "Imperial (in, ft³, in²)"])
 is_imp = units.startswith("Imperial")
+
+env_mode = st.sidebar.selectbox(
+    "Acoustic Environment",
+    [
+        "Outdoor / Open Ground",
+        "Large Indoor / Wall-Loaded",
+        "Home Theater / Corner-Loaded",
+        "Car Audio / Small Cabin"
+    ],
+    help="Adjusts boundary loading and cabin pressurization gain for the target venue."
+)
 
 drive_mode = st.sidebar.selectbox(
     "Input Drive Reference",
@@ -158,8 +169,8 @@ with d4:
         help="Internal enclosure width perpendicular to the Topology Reference side-view drawing"
     )
 
-# --- SECTION 2: ENCLOSURE PATHS & TOPOLOGY REFERENCE ---
-dim_col, diag_col = st.columns([2.2, 1.0])
+# --- SECTION 2: ENCLOSURE PATHS & LARGER TOPOLOGY REFERENCE ---
+dim_col, diag_col = st.columns([1.55, 1.25])
 
 with dim_col:
     st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
@@ -263,6 +274,21 @@ elif drive_mode == "Custom Wattage & Load":
 else:
     V_CAB = custom_v
 
+# --- BOUNDARY & ENVIRONMENT LOADING FACTORS ---
+# env_mult: acoustic pressure multiplier relative to 2pi half-space (1x = 2pi, 2x = 1pi, 4x = 0.5pi)
+if env_mode == "Outdoor / Open Ground":
+    env_mult = 1.0
+    cabin_gain = False
+elif env_mode == "Large Indoor / Wall-Loaded":
+    env_mult = 2.0
+    cabin_gain = False
+elif env_mode == "Home Theater / Corner-Loaded":
+    env_mult = 4.0
+    cabin_gain = False
+else:  # Car Audio / Small Cabin
+    env_mult = 4.0
+    cabin_gain = True
+
 # --- SOLVER ---
 loss = 0.008
 
@@ -308,7 +334,7 @@ def simulate_freq(f):
     A_total_mouth = A_exit * num_cabs
     rad_a = np.sqrt(A_total_mouth / np.pi)
     x = 2 * w / c * rad_a
-    Zr_total = Z0 / A_total_mouth * ((1 - 2 * j1(x) / x) + 1j * 2 * struve(1, x) / x)
+    Zr_total = (Z0 / A_total_mouth * ((1 - 2 * j1(x) / x) + 1j * 2 * struve(1, x) / x)) * env_mult
     Zr_cab = Zr_total * num_cabs
     m = nodes["S5"]
     Y[m, m] += 1.0 / Zr_cab
@@ -333,7 +359,10 @@ def simulate_freq(f):
     v = Bl * (V_CAB / Zin) / Zm
     U_mouth_total = (v * Sd * p[m] / Zr_cab) * num_cabs
 
-    spl = 20 * np.log10(max(rho * f * abs(U_mouth_total) / 20e-6, 1e-12))
+    spl = 20 * np.log10(max(env_mult * rho * f * abs(U_mouth_total) / 20e-6, 1e-12))
+    if cabin_gain and f < 55.0:
+        spl += 12.0 * np.log2(55.0 / f)
+
     xpk = np.sqrt(2) * abs(v) / w * 1000.0
     return spl, abs(Zin) / num_cabs, np.angle(Zin, deg=True), xpk
 
@@ -358,11 +387,14 @@ m3.metric("High Tuning (Fb2)", f"{fb2:.1f} Hz")
 m4.metric("Xmax Limit / Cab", f"{min_v_lim:.1f} V @ {min_v_freq:.1f} Hz")
 m5.metric("Lossy Le Mode", "Active (Le > ⅔Re)" if lossy_le_active else ("Standard" if Le_mh > 0 else "Omitted"))
 
-# --- PLOTS ---
+# --- AUTO-SCALING PLOTS ---
+y_top = max(125.0, float(np.ceil((np.max(spl) + 8.0) / 5.0) * 5.0))
+y_bot = y_top - 60.0
+
 fig, ax = plt.subplots(3, 1, figsize=(10, 9), sharex=True)
 ax[0].semilogx(freqs, spl, color="#1f77b4", lw=2)
-ax[0].set_ylabel(f"SPL (dB @ 1m, 2π, {num_cabs}× Cab)")
-ax[0].set_ylim(60, 135)
+ax[0].set_ylabel(f"SPL (dB @ 1m, {num_cabs}× Cab)")
+ax[0].set_ylim(y_bot, y_top)
 
 ax[1].semilogx(freqs, z_mag, color="#d62728", lw=2)
 ax[1].set_ylabel("System Impedance (Ω)")
