@@ -7,7 +7,41 @@ from scipy.special import j1, struve
 
 st.set_page_config(page_title="Enclosure Simulator", layout="wide")
 
-# --- SIDEBAR: UNITS, DRIVE & TOPOLOGY (Evaluated first for dynamic header) ---
+# --- COMPACT UI STYLING ---
+st.markdown("""
+    <style>
+        /* Reduce top page padding */
+        .block-container {
+            padding-top: 1.2rem;
+            padding-bottom: 1.5rem;
+        }
+        /* Tighten vertical spacing between widgets */
+        div[data-testid="stVerticalBlock"] > div {
+            gap: 0.45rem;
+        }
+        /* Make number inputs and dropdowns more compact */
+        div[data-testid="stNumberInput"] input,
+        div[data-baseweb="select"] > div {
+            min-height: 2rem;
+            padding-top: 0.15rem;
+            padding-bottom: 0.15rem;
+            font-size: 0.88rem;
+        }
+        /* Compact widget labels */
+        label[data-testid="stWidgetLabel"] p {
+            font-size: 0.82rem;
+            margin-bottom: 0.1rem;
+        }
+        /* Compact column subheaders */
+        h3 {
+            font-size: 1.1rem !important;
+            padding-top: 0.2rem !important;
+            padding-bottom: 0.2rem !important;
+        }
+    </style>
+""", unsafe_allow_html=True)
+
+# --- SIDEBAR: UNITS, DRIVE & TOPOLOGY ---
 st.sidebar.header("1. Global Settings")
 units = st.sidebar.radio("Measurement Units", ["Metric (mm, L, cm²)", "Imperial (in, ft³, in²)"])
 is_imp = units.startswith("Imperial")
@@ -21,17 +55,16 @@ preset = st.sidebar.selectbox(
     ["Type O End-Firing", "Type Cv2", "Type O (Down-Firing Exit)", "Type A", "Custom Manual Network"]
 )
 
-# --- TOP HEADER WITH SINGLE CENTERED LOGO & DYNAMIC SUBHEADER ---
+# --- TOP HEADER WITH SINGLE CENTERED LOGO & COMPACT TITLES ---
 logo_file = "Enclosure Simulator Logo.png"
 if os.path.exists(logo_file):
-    _, img_col, _ = st.columns([1, 2, 1])
+    _, img_col, _ = st.columns([1.6, 1, 1.6])
     with img_col:
         st.image(logo_file, use_container_width=True)
 
-st.markdown("<h1 style='text-align: center; margin-bottom: 0;'>Enclosure Simulator</h1>", unsafe_allow_html=True)
-st.markdown(f"<h3 style='text-align: center; color: #888888; margin-top: 0;'>{preset}</h3>", unsafe_allow_html=True)
-
-st.divider()
+st.markdown("<h1 style='text-align: center; font-size: 1.95rem; margin: 0.1rem 0 0 0; padding: 0;'>Enclosure Simulator</h1>", unsafe_allow_html=True)
+st.markdown(f"<div style='text-align: center; font-size: 1.15rem; font-weight: 600; color: #888888; margin: 0 0 0.4rem 0;'>{preset}</div>", unsafe_allow_html=True)
+st.markdown("<hr style='margin: 0.3rem 0 0.8rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
 
 # Default dimensions stored internally in millimeters and liters
 PRESETS = {
