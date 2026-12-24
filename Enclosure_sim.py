@@ -8,36 +8,50 @@ from scipy.special import j1, struve
 
 st.set_page_config(page_title="Enclosure Simulator", layout="wide")
 
-# --- COMPACT UI STYLING ---
+# --- COMPACT UI STYLING (~20% TIGHTER INPUTS) ---
 st.markdown("""
     <style>
         /* Clear Streamlit top bar while staying compact */
         .block-container {
-            padding-top: 2.8rem;
-            padding-bottom: 1.5rem;
+            padding-top: 2.5rem;
+            padding-bottom: 1.0rem;
         }
         /* Tighten vertical spacing between widgets */
         div[data-testid="stVerticalBlock"] > div {
-            gap: 0.45rem;
+            gap: 0.22rem;
         }
-        /* Make number inputs and dropdowns more compact */
+        /* Shrink number input boxes, stepper buttons, and dropdowns by ~20% */
+        div[data-testid="stNumberInput"] > div,
         div[data-testid="stNumberInput"] input,
+        div[data-testid="stNumberInput"] button,
         div[data-baseweb="select"] > div {
-            min-height: 2rem;
-            padding-top: 0.15rem;
-            padding-bottom: 0.15rem;
-            font-size: 0.88rem;
+            min-height: 1.6rem !important;
+            height: 1.6rem !important;
+            padding-top: 0.05rem !important;
+            padding-bottom: 0.05rem !important;
+            font-size: 0.82rem !important;
         }
         /* Compact widget labels */
+        div[data-testid="stWidgetLabel"] {
+            min-height: 1.1rem !important;
+            margin-bottom: 0 !important;
+        }
         label[data-testid="stWidgetLabel"] p {
-            font-size: 0.82rem;
-            margin-bottom: 0.1rem;
+            font-size: 0.78rem !important;
+            line-height: 1.1 !important;
+            margin-bottom: 0 !important;
+        }
+        /* Compact slider spacing */
+        div[data-testid="stSlider"] {
+            padding-top: 0.1rem;
+            padding-bottom: 0.1rem;
         }
         /* Compact column subheaders */
         h3 {
-            font-size: 1.1rem !important;
-            padding-top: 0.2rem !important;
-            padding-bottom: 0.2rem !important;
+            font-size: 1.0rem !important;
+            padding-top: 0.1rem !important;
+            padding-bottom: 0.15rem !important;
+            margin-bottom: 0.1rem !important;
         }
     </style>
 """, unsafe_allow_html=True)
@@ -62,15 +76,15 @@ if os.path.exists(logo_file):
     with open(logo_file, "rb") as f:
         logo_b64 = base64.b64encode(f.read()).decode()
     st.markdown(
-        f"<div style='text-align: center; margin-bottom: 0.2rem;'>"
-        f"<img src='data:image/png;base64,{logo_b64}' style='max-height: 95px; width: auto;'>"
+        f"<div style='text-align: center; margin-bottom: 0.1rem;'>"
+        f"<img src='data:image/png;base64,{logo_b64}' style='max-height: 78px; width: auto;'>"
         f"</div>",
         unsafe_allow_html=True
     )
 
-st.markdown("<h1 style='text-align: center; font-size: 1.95rem; margin: 0.1rem 0 0 0; padding: 0;'>Enclosure Simulator</h1>", unsafe_allow_html=True)
-st.markdown(f"<div style='text-align: center; font-size: 1.15rem; font-weight: 600; color: #888888; margin: 0 0 0.4rem 0;'>{preset}</div>", unsafe_allow_html=True)
-st.markdown("<hr style='margin: 0.3rem 0 0.8rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
+st.markdown("<h1 style='text-align: center; font-size: 1.75rem; margin: 0.05rem 0 0 0; padding: 0; line-height: 1.15;'>Enclosure Simulator</h1>", unsafe_allow_html=True)
+st.markdown(f"<div style='text-align: center; font-size: 1.05rem; font-weight: 600; color: #888888; margin: 0 0 0.25rem 0;'>{preset}</div>", unsafe_allow_html=True)
+st.markdown("<hr style='margin: 0.2rem 0 0.5rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
 
 # Default dimensions stored internally in millimeters and liters
 PRESETS = {
@@ -152,6 +166,7 @@ with st.expander("Advanced Acoustic Corrections (Displacement & Damping)"):
     v_cone_in = c1.number_input(f"Cone Cavity Added Volume ({vol_lbl})", value=round(10.0 / vol_scale, 3))
     v_disp_in = c2.number_input(f"Motor/Basket Displacement ({vol_lbl})", value=round(14.0 / vol_scale, 3))
     loss = c3.number_input("Duct Wall/Viscous Loss Factor", value=0.008, format="%.4f")
+
 
 # --- CONVERT INPUTS TO SI UNITS ---
 rho, c = 1.204, 343.0
