@@ -1,4 +1,5 @@
 import os
+import base64
 import streamlit as st
 import numpy as np
 import pandas as pd
@@ -14,13 +15,6 @@ st.markdown("""
         .block-container {
             padding-top: 2.8rem;
             padding-bottom: 1.5rem;
-        }
-        /* Constrain logo height so it never clips or takes excessive vertical space */
-        div[data-testid="stImage"] img {
-            max-height: 95px;
-            width: auto !important;
-            margin: 0 auto;
-            display: block;
         }
         /* Tighten vertical spacing between widgets */
         div[data-testid="stVerticalBlock"] > div {
@@ -62,14 +56,19 @@ preset = st.sidebar.selectbox(
     ["Type O End-Firing", "Type Cv2", "Type O (Down-Firing Exit)", "Type A", "Custom Manual Network"]
 )
 
-# --- TOP HEADER WITH SINGLE CENTERED LOGO & COMPACT TITLES ---
+# --- TOP HEADER WITH CENTERED LOGO & COMPACT TITLES ---
 logo_file = "Enclosure Simulator Logo.png"
 if os.path.exists(logo_file):
-    _, img_col, _ = st.columns([1, 2.5, 1])
-    with img_col:
-        st.image(logo_file)
+    with open(logo_file, "rb") as f:
+        logo_b64 = base64.b64encode(f.read()).decode()
+    st.markdown(
+        f"<div style='text-align: center; margin-bottom: 0.2rem;'>"
+        f"<img src='data:image/png;base64,{logo_b64}' style='max-height: 95px; width: auto;'>"
+        f"</div>",
+        unsafe_allow_html=True
+    )
 
-st.markdown("<h1 style='text-align: center; font-size: 1.95rem; margin: 0.15rem 0 0 0; padding: 0;'>Enclosure Simulator</h1>", unsafe_allow_html=True)
+st.markdown("<h1 style='text-align: center; font-size: 1.95rem; margin: 0.1rem 0 0 0; padding: 0;'>Enclosure Simulator</h1>", unsafe_allow_html=True)
 st.markdown(f"<div style='text-align: center; font-size: 1.15rem; font-weight: 600; color: #888888; margin: 0 0 0.4rem 0;'>{preset}</div>", unsafe_allow_html=True)
 st.markdown("<hr style='margin: 0.3rem 0 0.8rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
 
