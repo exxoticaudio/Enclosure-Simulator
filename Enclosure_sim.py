@@ -246,7 +246,7 @@ with d1:
     )
 with d2:
     Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
-    st.markdown("<div style='height: 2.85rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 3rem;'></div>", unsafe_allow_html=True)
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
 with d3:
     Vas_in = st.number_input("Vas", value=242.0, key="vas_val", help="Equivalent compliance volume")
