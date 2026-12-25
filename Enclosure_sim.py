@@ -660,7 +660,7 @@ for a in ax:
     plt.tight_layout()
     st.pyplot(fig)
 
---- EXPORT CSV ---
+#--- EXPORT CSV ---
 
 df = pd.DataFrame({"Hz": freqs, "SPL_dB": spl, "Z_ohm": z_mag, "Z_phase_deg": z_ph, "X_mm_peak": x_pk})
 st.download_button("Download Simulation CSV", df.to_csv(index=False), file_name=f"{preset.replace(' ', '_')}_sim.csv", mime="text/csv")
