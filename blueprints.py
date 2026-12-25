@@ -68,11 +68,11 @@ def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, is_ported, port_style,
 
     plt.tight_layout(pad=0.3)
     return fig_bp
+
 def _draw_nodes(ax, pts):
     for lbl, (x, y) in pts.items():
         ax.plot(x, y, "o", color="#facc15", markersize=3.5, zorder=6)
         ax.text(x, y + 10, lbl, color="#fef08a", fontsize=6.8, fontweight="bold", ha="center", va="bottom", zorder=7)
-
 def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_off, exit_sz, cutout_mm, len_scale, len_lbl, show_nodes=False):
     fig_pf, ax = plt.subplots(figsize=(5.4, 3.3), facecolor="#0e1117")
     ax.set_facecolor("#161b22")
@@ -85,12 +85,10 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         ax.add_patch(patches.Rectangle((t, t), L_ext - t, H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
         baffle_y = t + H_high
 
-        # Moveable full-height vertical wall + H_low opening centered at tap_off from front mouth
         tap_cx = np.clip(L_ext - tap_off, t + cutout_mm + H_low * 0.8, L_ext - t - H_low * 0.5)
         open_l = tap_cx - H_low / 2.0
         open_r = tap_cx + H_low / 2.0
 
-        # Horizontal baffle (left of throat + right lip to mouth)
         ax.add_patch(patches.Rectangle((t, baffle_y), open_l - t, t, lw=1.0, ec="#94a3b8", fc="#334155"))
         if open_r < L_ext - t:
             ax.add_patch(patches.Rectangle((open_r, baffle_y), (L_ext - t) - open_r, t, lw=1.0, ec="#94a3b8", fc="#334155"))
@@ -99,13 +97,10 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         mid_y = y_low1 + H_low
         y_low2 = mid_y + t
 
-        # Lower & upper blue resonator passes bounded on the right by the full-height vertical wall
         ax.add_patch(patches.Rectangle((t, y_low1), open_r - t, H_low, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
         ax.add_patch(patches.Rectangle((t, y_low2), open_r - t, H_low, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
 
-        # Middle horizontal divider from left turnaround (t + H_low) into the vertical right wall (open_r)
         ax.add_patch(patches.Rectangle((t + H_low, mid_y), max(40.0, open_r - (t + H_low)), t, lw=1.0, ec="#94a3b8", fc="#334155"))
-        # Full-height vertical wall from baffle_y to top inner ceiling (H_ext - t)
         ax.add_patch(patches.Rectangle((open_r, baffle_y), t, (H_ext - t) - baffle_y, lw=1.0, ec="#94a3b8", fc="#334155"))
 
         ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.4)
@@ -122,9 +117,7 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
                 "S7": (drv_cx, t + H_high * 0.5), "S8": (open_l - 25, t + H_high * 0.5)
             })
 
-
     elif preset == "Type O (Standard)":
-        # Fixed geometry: continuous baffle to far-right H_low drop + bottom-right down exit
         ax.add_patch(patches.Rectangle((t, t), L_ext - 2 * t, H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
         baffle_y = t + H_high
         open_r = L_ext - t
@@ -134,12 +127,10 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         y_low1 = baffle_y + t
         ax.add_patch(patches.Rectangle((t, y_low1), L_ext - 2 * t, H_low, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
         mid_y = y_low1 + H_low
-        # Middle divider runs from left turn (t + H_low) to right drop (open_l)
         ax.add_patch(patches.Rectangle((t + H_low, mid_y), max(40.0, open_l - (t + H_low)), t, lw=1.0, ec="#94a3b8", fc="#334155"))
         y_low2 = mid_y + t
         ax.add_patch(patches.Rectangle((t, y_low2), L_ext - 2 * t, H_low, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
 
-        # Downward exit mouth at bottom right
         exit_w = np.clip(exit_sz, 50.0, L_ext * 0.45)
         ax.add_patch(patches.Rectangle((L_ext - t - exit_w, 0), exit_w, t, lw=1.2, ec="#fb923c", fc="#161b22"))
         ax.text(L_ext - t - exit_w / 2.0, t + 14, f"Down Exit ({exit_sz/len_scale:.0f})", color="#fdba74", fontsize=7.0, ha="center")
@@ -179,7 +170,7 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, y_orange + H_high - 3), cutout_mm, t + 6, lw=1.5, ec="#38bdf8", fc="#0f172a"))
         ax.text(drv_cx, y_orange + H_high + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.2, ha="center", va="center", fontweight="bold")
         ax.plot([open_l, open_r], [y_div1 + t / 2.0, y_div1 + t / 2.0], color="#38bdf8", ls="--", lw=1.4)
-        ax.text(L_ext - exit_sz / 2.0, y_orange + H_high * 0.25, f"Exit E1 ({exit_sz/len_scale:.0f})", color="#fdba74", fontsize=7.2, ha="center")
+        ax.text(L_ext - tap_off / 2.0, y_orange + H_high * 0.25, f"Exit ({H_high/len_scale:.1f}{len_lbl})", color="#fdba74", fontsize=7.2, ha="center")
 
         if show_nodes:
             _draw_nodes(ax, {
@@ -213,7 +204,7 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 3), cutout_mm, t + 6, lw=1.5, ec="#38bdf8", fc="#0f172a"))
         ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.2, ha="center", va="center", fontweight="bold")
         ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.4)
-        ax.text(L_ext - exit_sz / 2.0, t + H_high * 0.22, f"Exit E1 ({exit_sz/len_scale:.0f})", color="#fdba74", fontsize=7.2, ha="center")
+        ax.text(L_ext - tap_off / 2.0, t + H_high * 0.22, f"Exit ({H_high/len_scale:.1f}{len_lbl})", color="#fdba74", fontsize=7.2, ha="center")
 
         if show_nodes:
             _draw_nodes(ax, {
