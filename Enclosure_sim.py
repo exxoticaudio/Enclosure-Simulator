@@ -10,13 +10,14 @@ st.set_page_config(page_title="Enclosure Simulator", layout="wide")
 
 # --- CLEAN COMPACT STYLING ---
 st.markdown("""
+   st.markdown("""
     <style>
         .block-container {
             padding-top: 3.4rem;
             padding-bottom: 1.0rem;
         }
         div[data-testid="stVerticalBlock"] > div {
-            gap: 0.25rem;
+            gap: 0.32rem;
         }
         div[data-testid="stNumberInput"] > div,
         div[data-testid="stNumberInput"] input,
@@ -32,20 +33,64 @@ st.markdown("""
             font-size: 0.82rem !important;
             margin-bottom: 0.05rem !important;
         }
-        h3 {
-            font-size: 1.05rem !important;
-            padding-top: 0.1rem !important;
-            padding-bottom: 0.1rem !important;
-            margin-bottom: 0.05rem !important;
+        /* Uniform section headers with crisp top separation */
+        h3, h4 {
+            font-size: 1.02rem !important;
+            font-weight: 700 !important;
+            color: #4da6ff !important;
+            margin-top: 0.55rem !important;
+            margin-bottom: 0.15rem !important;
+            padding: 0 !important;
         }
-        h4 {
-            font-size: 0.92rem !important;
-            color: #4da6ff;
-            padding-top: 0.15rem !important;
-            padding-bottom: 0.05rem !important;
-            margin-bottom: 0 !important;
+        /* Center-align all metric cards */
+        div[data-testid="stMetric"] {
+            text-align: center;
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 0.35rem 0.2rem;
+        }
+        div[data-testid="stMetricLabel"] {
+            justify-content: center;
+        }
+        div[data-testid="stMetricValue"] {
+            justify-content: center;
+        }
+        /* Responsive mobile portrait header */
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.1rem;
+            margin-bottom: 0.25rem;
+            flex-wrap: wrap;
+        }
+        .app-header img {
+            max-height: 92px;
+            max-width: 100%;
+            width: auto;
+        }
+        .app-header-text {
+            text-align: left;
+        }
+        @media (max-width: 640px) {
+            .app-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 0.35rem;
+            }
+            .app-header img {
+                max-height: 68px;
+            }
+            .app-header-text {
+                text-align: center;
+            }
+            .app-header-text h1 {
+                font-size: 1.55rem !important;
+            }
         }
     </style>
+    
 """, unsafe_allow_html=True)
 
 # --- SIDEBAR: UNITS, ENVIRONMENT, DRIVE & ARRAY ---
@@ -98,9 +143,9 @@ if os.path.exists(logo_file):
         logo_b64 = base64.b64encode(f.read()).decode()
     st.markdown(
         f"""
-        <div style="display: flex; align-items: center; justify-content: center; gap: 1.2rem; margin-bottom: 0.25rem;">
-            <img src="data:image/png;base64,{logo_b64}" style="max-height: 96px; width: auto;">
-            <div style="text-align: left;">
+        <div class="app-header">
+            <img src="data:image/png;base64,{logo_b64}">
+            <div class="app-header-text">
                 <h1 style="font-size: 2.15rem; margin: 0; padding: 0; line-height: 1.1;">Enclosure Simulator</h1>
                 <div style="font-size: 1.25rem; font-weight: 600; color: #888888; margin-top: 0.15rem;">{preset}</div>
             </div>
@@ -192,14 +237,36 @@ with dim_col:
     H_exit_in = e1.number_input(f"H_exit ({len_lbl})", value=round(p_data["H_exit"] / len_scale, 2), help="Height of the shared exit mouth")
     L_J_S5_in = e2.number_input(f"E1 ({len_lbl})", value=round(p_data["L_J_S5"] / len_scale, 2), help="J → S5: Length of shared exit from junction to mouth")
 
+    st.markdown("<div style='margin-top: 0.45rem;'></div>", unsafe_allow_html=True)
     with st.expander("Advanced Driver & Volume Options (Bl, Le, Mms, Displacements)"):
         a1, a2, a3, a4 = st.columns(4)
         Bl_in = a1.number_input("Bl (T·m, 0=auto)", value=35.7, help="Motor force factor. Leave 0 to auto-calculate from Qes, Re, Fs, and Vas.")
         Mms_g = a1.number_input("Mms (g, 0=auto)", value=0.0, step=1.0, help="Moving mass (g). Enter manually if Qes is unavailable, or leave 0 to derive from Fs & Vas.")
-        Le_mh = a2.number_input("Le @ 1kHz (mH, 0=omit)", value=1.461, help="Voice coil inductance. Auto-enables lossy Le model when Le > (2/3) * Re.")
-        cutout_in = a2.number_input(f"Cutout Dia ({len_lbl}, 0=auto)", value=round(424.0 / len_scale, 2), help="Baffle cutout diameter (auto-estimated from Sd if 0)")
+        Le_mh = a2.number_input("Le @ 1kHz (mH, 0=omit)", value=1.461, help="Voice coil inductance.")
+        lossy_le_override = a2.selectbox(
+            "Lossy Le Mode",
+            ["Auto (Le > ⅔ Re)", "Force On", "Force Off"],
+            help="Semi-inductive voice coil damping model. Auto enables when Le > (2/3) * Re."
+        )
+        cutout_in = a3.number_input(f"Cutout Dia ({len_lbl}, 0=auto)", value=round(424.0 / len_scale, 2), help="Baffle cutout diameter (auto-estimated from Sd if 0)")
         v_cone_in = a3.number_input(f"V_cone ({vol_lbl}, 0=auto)", value=0.0, step=0.1, help="Cone cavity volume added to low resonator (auto-estimated from Sd if 0)")
         v_disp_in = a4.number_input(f"V_disp ({vol_lbl}, 0=auto)", value=0.0, step=0.1, help="Motor/basket volume subtracted from high resonator (auto-estimated from Sd if 0)")
+
+with diag_col:
+    st.markdown("<div style='margin-top: 0.45rem;'></div>", unsafe_allow_html=True)
+    st.subheader("Topology Reference (Side View)")
+    diag_file = p_data["img"]
+    if diag_file and os.path.exists(diag_file):
+        st.image(diag_file, use_container_width=True)
+    else:
+        st.info(
+            f"**{preset} Side View**\n\n"
+            f"Upload `{diag_file or 'diagram_custom.png'}` to GitHub to display the reference drawing here.\n\n"
+            "• **Low:** `H_low`, `L1`, `L2`, `L3`\n"
+            "• **High:** `H_high`, `H1`, `H2`, `H3`\n"
+            "• **Exit:** `H_exit`, `E1`"
+        )
+
 
 with diag_col:
     st.subheader("Topology Reference (Side View)")
@@ -214,6 +281,7 @@ with diag_col:
             "• **High:** `H_high`, `H1`, `H2`, `H3`\n"
             "• **Exit:** `H_exit`, `E1`"
         )
+        
 # --- CONVERT INPUTS TO SI UNITS & AUTO-DERIVE MISSING SPECS ---
 rho, c = 1.204, 343.0
 Sd_single = (Sd_in * area_scale) * 1e-4
@@ -262,7 +330,12 @@ Bl = Bl_single * drivers_per_cab
 Re_cab = Re * drivers_per_cab
 Le_cab = Le * drivers_per_cab
 
-lossy_le_active = (Le_mh > 0) and (Le_mh > (2.0 / 3.0) * Re)
+if lossy_le_override == "Force On":
+    lossy_le_active = (Le_mh > 0)
+elif lossy_le_override == "Force Off":
+    lossy_le_active = False
+else:
+    lossy_le_active = (Le_mh > 0) and (Le_mh > (2.0 / 3.0) * Re)
 
 if drive_mode.startswith("1 Watt"):
     V_CAB = np.sqrt(Re_cab)
