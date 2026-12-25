@@ -127,8 +127,9 @@ else:
 st.sidebar.header("2. Enclosure & Array Setup")
 preset = st.sidebar.selectbox(
     "Select Enclosure Topology",
-    ["Type O End-Firing", "Type Cv2", "Type O (Down-Firing Exit)", "Type A", "Custom Manual Network"]
+    ["Type O End-Firing", "Type C", "Type O (Standard)", "Type A"]
 )
+
 num_cabs = st.sidebar.number_input("Number of Enclosures (Coupled)", min_value=1, max_value=32, value=1, step=1)
 drivers_per_cab = st.sidebar.number_input("Drivers per Enclosure", min_value=1, max_value=4, value=1, step=1)
 
@@ -154,19 +155,18 @@ else:
     st.markdown(f"<div style='text-align: center; font-size: 1.25rem; font-weight: 600; color: #888888;'>{preset}</div>", unsafe_allow_html=True)
 
 st.markdown("<hr style='margin: 0.25rem 0 0.45rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
-
 PRESETS = {
     "Type O End-Firing": {
         "W": 574.0, "H_low": 180.0, "L_S1_S2": 458.0, "L_S2_S3": 1544.0, "L_S3_J": 184.0,
         "H_high": 368.0, "L_S6_S7": 288.0, "L_S7_S8": 434.0, "L_S8_J": 90.0,
         "H_exit": 368.0, "L_J_S5": 288.0, "img": "diagram_type_o_end.png"
     },
-    "Type Cv2": {
+    "Type C": {
         "W": 574.0, "H_low": 107.0, "L_S1_S2": 540.0, "L_S2_S3": 1739.0, "L_S3_J": 107.0,
         "H_high": 280.0, "L_S6_S7": 244.0, "L_S7_S8": 562.0, "L_S8_J": 43.0,
         "H_exit": 280.0, "L_J_S5": 107.0, "img": "diagram_type_cv2.png"
     },
-    "Type O (Down-Firing Exit)": {
+    "Type O (Standard)": {
         "W": 574.0, "H_low": 178.0, "L_S1_S2": 899.0, "L_S2_S3": 1487.0, "L_S3_J": 189.0,
         "H_high": 334.0, "L_S6_S7": 244.0, "L_S7_S8": 585.0, "L_S8_J": 177.0,
         "H_exit": 355.0, "L_J_S5": 185.0, "img": "diagram_type_o_down.png"
@@ -175,13 +175,9 @@ PRESETS = {
         "W": 574.0, "H_low": 150.0, "L_S1_S2": 524.0, "L_S2_S3": 1435.0, "L_S3_J": 91.0,
         "H_high": 192.0, "L_S6_S7": 359.0, "L_S7_S8": 368.0, "L_S8_J": 74.0,
         "H_exit": 159.0, "L_J_S5": 133.0, "img": "diagram_type_a.png"
-    },
-    "Custom Manual Network": {
-        "W": 574.0, "H_low": 180.0, "L_S1_S2": 450.0, "L_S2_S3": 1500.0, "L_S3_J": 150.0,
-        "H_high": 350.0, "L_S6_S7": 250.0, "L_S7_S8": 450.0, "L_S8_J": 100.0,
-        "H_exit": 350.0, "L_J_S5": 250.0, "img": ""
     }
 }
+
 
 p_data = PRESETS[preset]
 len_scale = 25.4 if is_imp else 1.0
@@ -196,7 +192,12 @@ st.subheader("Driver Parameters & Enclosure Width")
 d1, d2, d3, d4 = st.columns(4)
 with d1:
     Sd_in = st.number_input(f"Sd ({area_lbl})", value=round(1225.0 / area_scale, 2), help="Effective piston radiating area of one driver")
-    Qes = st.number_input("Qes", value=0.21, format="%.3f", help="Electrical Q factor at Fs (used to auto-calculate Bl if Bl is omitted)")
+        Qes = st.number_input(
+        "Qes",
+        value=0.21,
+        format="%.3f",
+        help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
+    )
 with d2:
     Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
@@ -304,6 +305,17 @@ elif Qes > 0:
     Bl_single = np.sqrt(ws * Mms_single * Re / Qes)
 else:
     Bl_single = 20.0
+
+# Check if both manual Mms and Qes are entered and conflict with Bl/Re/Fs/Vas
+if Mms_g > 0 and Qes > 0 and Bl_in > 0:
+    implied_qes = (ws * Mms_single * Re) / (Bl_single**2)
+    if abs(implied_qes - Qes) / Qes > 0.05:
+        st.warning(
+            f"**T/S Parameter Mismatch:** Your entered **Mms ({Mms_g:.1f} g)** with Bl={Bl_single:.1f} and Re={Re:.2f} Ω "
+            f"implies **Qes = {implied_qes:.3f}**, which differs from your entered **Qes = {Qes:.3f}**. "
+            f"The solver is using your entered Mms ({Mms_g:.1f} g) and Bl ({Bl_single:.1f} T·m). "
+            f"Set Mms to **0** if you want it auto-derived from Fs and Vas."
+        )
 
 Cms = Cms_single / drivers_per_cab
 Mms = Mms_single * drivers_per_cab
