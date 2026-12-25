@@ -145,7 +145,7 @@ preset = st.sidebar.selectbox(
     ["Bass Reflex (Ported)", "Sealed", "Type O End-Firing", "Type C", "Type O (Standard)", "Type A"]
 )
 num_cabs = st.sidebar.number_input("Number of Enclosures (Coupled)", min_value=1, max_value=32, value=1, step=1)
-drivers_per_cab = st.sidebar.number_input("Drivers per Enclosure", min_value=1, max_value=4, value=1, step=1)
+drivers_per_cab = st.sidebar.number_input("Drivers per Enclosure", min_value=1, max_value=12, value=1, step=1)
 
 # --- TOP HEADER: RESPONSIVE LOGO & TITLES ---
 logo_file = "Enclosure Simulator Logo.png"
@@ -475,29 +475,33 @@ with dim_col:
             help="Semi-inductive voice coil damping model. Auto enables when Le > (2/3) * Re."
         )
         cutout_in = a3.number_input(f"Cutout Dia ({xmax_unit}, 0=auto)", value=round(424.0 / xmax_scale, 2), key="cutout_val", help="Baffle cutout diameter (auto-estimated from Sd if 0)")
+        od_in = a3.number_input(f"Driver OD ({xmax_unit}, 0=auto)", value=0.0, help="Outer frame diameter for multi-driver 10mm spacing (auto = Cutout + 38mm if 0)")
         v_cone_in = a3.number_input(f"V_cone ({vas_unit}, 0=auto)", value=0.0, step=0.1, help="Cone cavity volume added to low resonator (auto-estimated from Sd if 0)")
         v_disp_in = a4.number_input(f"V_disp ({vas_unit}, 0=auto)", value=0.0, step=0.1, help="Motor/basket volume subtracted from high resonator (auto-estimated from Sd if 0)")
 
 with diag_col:
     st.markdown("<div style='margin-top: 0.45rem;'></div>", unsafe_allow_html=True)
     cutout_draw_mm = (cutout_in * xmax_scale) if cutout_in > 0 else (2.0 * np.sqrt(((Sd_in * sd_scale) * 1e-4) / np.pi) * 1080.0)
+    od_draw_mm = (od_in * xmax_scale) if od_in > 0 else (cutout_draw_mm + 38.0)
     if is_paraflex:
         st.subheader("Live Parametric Blueprint")
         pf_fig = draw_paraflex_blueprint(
-            preset, L_ext_in * len_scale, H_ext_in * len_scale, t_box_in * len_scale,
+            preset, L_ext_in * len_scale, H_ext_in * len_scale, W_in * len_scale, t_box_in * len_scale,
             H_low_in * len_scale, H_high_in * len_scale, drv_offset_in * len_scale,
-            tap_off_in * len_scale, exit_sz_in * len_scale, cutout_draw_mm, len_scale, len_lbl, show_nodes
+            tap_off_in * len_scale, exit_sz_in * len_scale, cutout_draw_mm, od_draw_mm, drivers_per_cab,
+            len_scale, len_lbl, show_nodes
         )
         st.pyplot(pf_fig)
     else:
         st.subheader("Live Enclosure Blueprint")
         bp_fig = draw_box_blueprint(
             W_in * len_scale, H_box_in * len_scale, D_box_in * len_scale, t_box_in * len_scale,
-            cutout_draw_mm, preset == "Bass Reflex (Ported)", port_style, num_ports,
+            cutout_draw_mm, od_draw_mm, preset == "Bass Reflex (Ported)", port_style, num_ports,
             p_dia_in * len_scale, p_w_in * len_scale, p_h_in * len_scale, p_len_in * len_scale,
             drivers_per_cab, W_in, H_box_in, D_box_in, t_box_in, len_lbl, fill_pct
         )
         st.pyplot(bp_fig)
+
 # --- CONVERT INPUTS TO SI UNITS & AUTO-DERIVE MISSING SPECS ---
 rho, c = 1.204, 343.0
 Sd_single = (Sd_in * sd_scale) * 1e-4
