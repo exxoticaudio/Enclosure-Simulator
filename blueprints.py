@@ -111,7 +111,8 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         drv_cx = np.clip(t + drv_x, t + cutout_mm * 0.48, open_l - cutout_mm * 0.48)
         ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 3), cutout_mm, t + 6, lw=1.5, ec="#38bdf8", fc="#0f172a", zorder=5))
         ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.2, ha="center", va="center", fontweight="bold", zorder=6)
-        ax.text(L_ext - tap_off / 2.0, t + H_high * 0.22, f"Exit ({H_high/len_scale:.1f}{len_lbl})", color="#fdba74", fontsize=7.2, ha="center")
+        ax.text(L_ext - tap_off / 2.0, t + H_high * 0.22, f"Exit E1 ({tap_off/len_scale:.1f}{len_lbl})", color="#fdba74", fontsize=7.2, ha="center")
+
 
         if show_nodes:
             _draw_nodes(ax, {
