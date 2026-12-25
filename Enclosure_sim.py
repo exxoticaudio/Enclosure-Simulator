@@ -189,30 +189,36 @@ vol_scale = 28.3168 if is_imp else 1.0
 len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
 
-# --- SECTION 1: DRIVER PARAMETERS WITH INDIVIDUAL UNIT SELECTORS ---
+# --- SECTION 1: DRIVER PARAMETERS WITH INLINE UNIT RADIO BUTTONS ---
 st.subheader("Driver Parameters")
 d1, d2, d3, d4 = st.columns(4)
 with d1:
-    sd_unit = st.selectbox("Sd Units", ["cm²", "in²"], label_visibility="collapsed")
+    lbl_c1, rad_c1 = st.columns([0.45, 1.55])
+    lbl_c1.markdown("<div style='font-size:0.84rem; font-weight:600; padding-top:0.2rem;'>Sd</div>", unsafe_allow_html=True)
+    sd_unit = rad_c1.radio("Sd Unit", ["cm²", "in²"], horizontal=True, label_visibility="collapsed")
     sd_scale = 6.4516 if sd_unit == "in²" else 1.0
-    Sd_in = st.number_input(f"Sd ({sd_unit})", value=round(1225.0 / sd_scale, 2), help="Effective piston radiating area of one driver")
+    Sd_in = st.number_input("Sd Value", value=round(1225.0 / sd_scale, 2), label_visibility="collapsed", help="Effective piston radiating area of one driver")
     Qes = st.number_input(
         "Qes", value=0.21, format="%.3f",
         help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
     )
 with d2:
-    st.markdown("<div style='height: 1.75rem;'></div>", unsafe_allow_html=True)
-    Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
+    st.markdown("<div style='font-size:0.84rem; font-weight:600; padding-top:0.2rem; height:1.75rem;'>Fs (Hz)</div>", unsafe_allow_html=True)
+    Fs = st.number_input("Fs Value", value=29.5, label_visibility="collapsed", help="Free-air resonance frequency")
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
 with d3:
-    vas_unit = st.selectbox("Vas Units", ["L", "ft³"], label_visibility="collapsed")
+    lbl_c3, rad_c3 = st.columns([0.55, 1.45])
+    lbl_c3.markdown("<div style='font-size:0.84rem; font-weight:600; padding-top:0.2rem;'>Vas</div>", unsafe_allow_html=True)
+    vas_unit = rad_c3.radio("Vas Unit", ["L", "ft³"], horizontal=True, label_visibility="collapsed")
     vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
-    Vas_in = st.number_input(f"Vas ({vas_unit})", value=round(242.0 / vas_scale, 3), help="Equivalent compliance volume")
+    Vas_in = st.number_input("Vas Value", value=round(242.0 / vas_scale, 3), label_visibility="collapsed", help="Equivalent compliance volume")
     Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
 with d4:
-    xmax_unit = st.selectbox("Xmax Units", ["mm", "in"], label_visibility="collapsed")
+    lbl_c4, rad_c4 = st.columns([0.65, 1.35])
+    lbl_c4.markdown("<div style='font-size:0.84rem; font-weight:600; padding-top:0.2rem;'>Xmax</div>", unsafe_allow_html=True)
+    xmax_unit = rad_c4.radio("Xmax Unit", ["mm", "in"], horizontal=True, label_visibility="collapsed")
     xmax_scale = 25.4 if xmax_unit == "in" else 1.0
-    Xmax_in = st.number_input(f"Xmax ({xmax_unit})", value=round(13.5 / xmax_scale, 3), help="Maximum one-way linear excursion")
+    Xmax_in = st.number_input("Xmax Value", value=round(13.5 / xmax_scale, 3), label_visibility="collapsed", help="Maximum one-way linear excursion")
     t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
 
 # --- SECTION 2: ENCLOSURE DIMENSIONS & LIVE BLUEPRINT ---
@@ -235,16 +241,19 @@ with dim_col:
             H_ext_in = p_r1_3.number_input(f"External Height ({len_lbl})", value=round(p_data["H_ext"] / len_scale, 2), help="Overall top-to-bottom external cabinet height")
             H_low_in = p_r1_4.number_input(f"H_low Duct ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2), help="Duct height (and throat width) of the low-tuned blue resonator")
 
-            st.markdown("<h4>Driver Offset, Tap & Exit Geometry</h4>", unsafe_allow_html=True)
-            p_r2_1, p_r2_2, p_r2_3, p_r2_4 = st.columns(4)
+            st.markdown("<h4>Driver Offset & LTR Tap Position</h4>", unsafe_allow_html=True)
+            p_r2_1, p_r2_2, p_r2_3, _ = st.columns(4)
             drv_offset_in = p_r2_1.number_input(f"Driver Offset ({len_lbl})", value=round(p_data["drv_off"] / len_scale, 2), help="Distance from inner rear wall (S6) to center of driver")
 
             if preset == "Type O (Standard)":
                 tap_off_in = H_low_in / 2.0
-                exit_sz_in = p_r2_2.number_input(f"Exit Height ({len_lbl})", value=round(p_data["exit_sz"] / len_scale, 2), help="Width/height of the downward-firing shared exit mouth (S5)")
+                p_r2_2.metric("Exit Height", "Auto (= H_high)")
             else:
-                tap_off_in = p_r2_2.number_input(f"Tap Offset ({len_lbl})", value=round(p_data["tap_off"] / len_scale, 2), help="Distance from front face back to center of the H_low tap opening")
-                exit_sz_in = p_r2_3.number_input(f"Exit Length E1 ({len_lbl})", value=round(p_data["exit_sz"] / len_scale, 2), help="Shared exit length from tap junction (J) to open mouth (S5)")
+                tap_off_in = p_r2_2.number_input(
+                    f"LTR Tap Offset ({len_lbl})",
+                    value=round(p_data["tap_off"] / len_scale, 2),
+                    help="Distance from the exit mouth to center of the H_Low opening into the high tuned resonator"
+                )
 
             t_mm = t_box_in * len_scale
             L_ext_mm = L_ext_in * len_scale
@@ -252,25 +261,31 @@ with dim_col:
             H_low_mm = H_low_in * len_scale
             drv_mm = drv_offset_in * len_scale
             tap_mm = tap_off_in * len_scale
-            exit_mm = exit_sz_in * len_scale
 
             bends = p_data["bends"]
             H_high_mm = max(50.0, H_ext_mm - (bends + 2) * t_mm - bends * H_low_mm)
-            p_r2_4.metric("Derived H_high", f"{H_high_mm / len_scale:.1f} {len_lbl}")
+            H_exit_mm = H_high_mm
+            exit_sz_in = H_exit_mm / len_scale
+            p_r2_3.metric("Derived H_high / Exit", f"{H_high_mm / len_scale:.1f} {len_lbl}")
 
-            H_exit_mm = exit_mm if preset == "Type O (Standard)" else (H_high_mm if preset != "Type A" else max(80.0, H_high_mm * 0.85))
-            L_S1_S2_mm = max(50.0, (L_ext_mm - 2 * t_mm) - drv_mm + 0.5 * H_low_mm)
-            L_S2_S3_mm = max(100.0, drv_mm + (bends - 1) * (L_ext_mm - 2 * t_mm - H_low_mm) + bends * (H_low_mm + t_mm))
+            # Auto-derive internal segment pathlengths (L2 & H2 adjust dynamically with LTR Tap Offset)
+            open_r_mm = np.clip(L_ext_mm - tap_mm + 0.5 * H_low_mm, t_mm + 150.0, L_ext_mm - t_mm)
+            upper_run_mm = max(80.0, open_r_mm - t_mm - 0.5 * H_low_mm)
+            lower_run_mm = max(80.0, (L_ext_mm - tap_mm) - drv_mm)
+
+            L_S1_S2_mm = max(50.0, (open_r_mm - t_mm) - drv_mm)
+            L_S2_S3_mm = max(100.0, drv_mm + (bends - 1) * upper_run_mm + bends * (H_low_mm + t_mm))
             L_S3_J_mm = max(40.0, H_low_mm + t_mm)
             L_S6_S7_mm = max(50.0, drv_mm)
-            L_S7_S8_mm = max(50.0, (L_ext_mm - t_mm) - drv_mm - tap_mm - 90.0)
+            L_S7_S8_mm = max(50.0, lower_run_mm - 90.0)
             L_S8_J_mm = 90.0
-            L_J_S5_mm = max(50.0, exit_mm)
+            L_J_S5_mm = max(50.0, tap_mm)
 
             H_high_in, H_exit_in = H_high_mm / len_scale, H_exit_mm / len_scale
             L_S1_S2_in, L_S2_S3_in, L_S3_J_in = L_S1_S2_mm / len_scale, L_S2_S3_mm / len_scale, L_S3_J_mm / len_scale
             L_S6_S7_in, L_S7_S8_in, L_S8_J_in = L_S6_S7_mm / len_scale, L_S7_S8_mm / len_scale, L_S8_J_mm / len_scale
             L_J_S5_in = L_J_S5_mm / len_scale
+
         else:
             st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
             l1, l2, l3, l4 = st.columns(4)
