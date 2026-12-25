@@ -4,8 +4,8 @@ import streamlit as st
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
 from scipy.special import j1, struve
+from blueprints import draw_box_blueprint, draw_paraflex_blueprint
 
 st.set_page_config(
     page_title="Enclosure Simulator",
@@ -156,24 +156,28 @@ else:
 st.markdown("<hr style='margin: 0.25rem 0 0.45rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
 PRESETS = {
     "Type O End-Firing": {
-        "W": 574.0, "H_low": 180.0, "L_S1_S2": 458.0, "L_S2_S3": 1544.0, "L_S3_J": 184.0,
+        "W": 574.0, "L_ext": 1118.0, "H_ext": 782.0, "drv_off": 288.0, "tap_e1": 288.0,
+        "H_low": 180.0, "L_S1_S2": 458.0, "L_S2_S3": 1544.0, "L_S3_J": 184.0,
         "H_high": 368.0, "L_S6_S7": 288.0, "L_S7_S8": 434.0, "L_S8_J": 90.0,
-        "H_exit": 368.0, "L_J_S5": 288.0, "img": "diagram_type_o_end.png"
+        "H_exit": 368.0, "L_J_S5": 288.0, "bends": 2
     },
     "Type C": {
-        "W": 574.0, "H_low": 107.0, "L_S1_S2": 540.0, "L_S2_S3": 1739.0, "L_S3_J": 107.0,
+        "W": 574.0, "L_ext": 995.0, "H_ext": 566.0, "drv_off": 244.0, "tap_e1": 107.0,
+        "H_low": 107.0, "L_S1_S2": 540.0, "L_S2_S3": 1739.0, "L_S3_J": 107.0,
         "H_high": 280.0, "L_S6_S7": 244.0, "L_S7_S8": 562.0, "L_S8_J": 43.0,
-        "H_exit": 280.0, "L_J_S5": 107.0, "img": "diagram_type_cv2.png"
+        "H_exit": 280.0, "L_J_S5": 107.0, "bends": 2
     },
     "Type O (Standard)": {
-        "W": 574.0, "H_low": 178.0, "L_S1_S2": 899.0, "L_S2_S3": 1487.0, "L_S3_J": 189.0,
+        "W": 574.0, "L_ext": 1042.0, "H_ext": 762.0, "drv_off": 244.0, "tap_e1": 185.0,
+        "H_low": 178.0, "L_S1_S2": 899.0, "L_S2_S3": 1487.0, "L_S3_J": 189.0,
         "H_high": 334.0, "L_S6_S7": 244.0, "L_S7_S8": 585.0, "L_S8_J": 177.0,
-        "H_exit": 355.0, "L_J_S5": 185.0, "img": "diagram_type_o_down.png"
+        "H_exit": 355.0, "L_J_S5": 185.0, "bends": 2
     },
     "Type A": {
-        "W": 574.0, "H_low": 150.0, "L_S1_S2": 524.0, "L_S2_S3": 1435.0, "L_S3_J": 91.0,
+        "W": 574.0, "L_ext": 970.0, "H_ext": 732.0, "drv_off": 359.0, "tap_e1": 133.0,
+        "H_low": 150.0, "L_S1_S2": 524.0, "L_S2_S3": 1435.0, "L_S3_J": 91.0,
         "H_high": 192.0, "L_S6_S7": 359.0, "L_S7_S8": 368.0, "L_S8_J": 74.0,
-        "H_exit": 159.0, "L_J_S5": 133.0, "img": "diagram_type_a.png"
+        "H_exit": 159.0, "L_J_S5": 133.0, "bends": 4
     }
 }
 
@@ -185,117 +189,6 @@ vol_scale = 28.3168 if is_imp else 1.0
 len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
 
-def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, is_ported, port_style, num_ports, p_dia_mm, p_w_mm, p_h_mm, p_len_mm, fill_pct=0):
-    fig_bp, (ax_f, ax_s) = plt.subplots(1, 2, figsize=(5.4, 3.3), facecolor="#0e1117")
-    for ax in (ax_f, ax_s):
-        ax.set_facecolor("#161b22")
-        ax.set_aspect("equal")
-        ax.axis("off")
-
-    Wo, Ho, Do = W_mm + 2 * t_mm, H_mm + 2 * t_mm, D_mm + 2 * t_mm
-
-    # Front View
-    ax_f.add_patch(patches.Rectangle((0, 0), Wo, Ho, lw=1.5, ec="#94a3b8", fc="#1e293b"))
-    ax_f.add_patch(patches.Rectangle((t_mm, t_mm), W_mm, H_mm, lw=1.0, ec="#475569", ls="--", fc="none"))
-
-    r_drv = min(cutout_mm / 2.0, W_mm * 0.44, H_mm * 0.36)
-    drv_y = t_mm + H_mm * 0.62 if is_ported else t_mm + H_mm * 0.50
-    if drivers_per_cab == 1:
-        ax_f.add_patch(patches.Circle((Wo / 2.0, drv_y), r_drv, lw=1.8, ec="#38bdf8", fc="#0f172a"))
-    else:
-        xs = np.linspace(t_mm + r_drv * 1.15, Wo - t_mm - r_drv * 1.15, min(drivers_per_cab, 2))
-        for cx in xs:
-            ax_f.add_patch(patches.Circle((cx, drv_y), r_drv * 0.78, lw=1.6, ec="#38bdf8", fc="#0f172a"))
-
-    if is_ported:
-        if "Slot" in port_style:
-            pw_draw = W_mm if "3 Shared" in port_style else min(p_w_mm, W_mm)
-            px = t_mm + (W_mm - pw_draw) / 2.0
-            py = t_mm if ("1 Shared" in port_style or "3 Shared" in port_style) else (t_mm + H_mm * 0.10)
-            ax_f.add_patch(patches.Rectangle((px, py), pw_draw, min(p_h_mm, H_mm * 0.4), lw=1.6, ec="#fb923c", fc="#431407"))
-        else:
-            pr = min(p_dia_mm / 2.0, W_mm * 0.22)
-            pxs = np.linspace(t_mm + pr * 1.5, Wo - t_mm - pr * 1.5, num_ports) if num_ports > 1 else [Wo / 2.0]
-            for px in pxs:
-                ax_f.add_patch(patches.Circle((px, t_mm + H_mm * 0.18), pr, lw=1.6, ec="#fb923c", fc="#431407"))
-                if "Aero" in port_style:
-                    ax_f.add_patch(patches.Circle((px, t_mm + H_mm * 0.18), pr * 1.25, lw=0.9, ec="#fdba74", ls=":", fc="none"))
-
-    ax_f.set_xlim(-Wo * 0.08, Wo * 1.08)
-    ax_f.set_ylim(-Ho * 0.14, Ho * 1.12)
-    ax_f.set_title("Front View", color="#e6edf3", fontsize=9, pad=2)
-    ax_f.text(Wo / 2.0, -Ho * 0.09, f"W: {W_in:.1f}{len_lbl}  H: {H_box_in:.1f}{len_lbl}", color="#94a3b8", fontsize=7.5, ha="center")
-
-    # Side Cutaway View
-    ax_s.add_patch(patches.Rectangle((0, 0), Do, Ho, lw=1.5, ec="#94a3b8", fc="#1e293b"))
-    ax_s.add_patch(patches.Rectangle((t_mm, t_mm), D_mm, H_mm, lw=1.0, ec="#475569", fc="#0f172a"))
-
-    # Draw Polyfill Stuffing Zone for Sealed Enclosures
-    if not is_ported and fill_pct > 0:
-        stuff_depth = D_mm * (0.25 + 0.55 * (fill_pct / 100.0))
-        stuff_x = t_mm + D_mm - stuff_depth
-        ax_s.add_patch(
-            patches.Rectangle((stuff_x, t_mm + 4), stuff_depth - 4, H_mm - 8, lw=1.0, ec="#a78bfa", fc="#4c1d95", alpha=0.35, hatch="...")
-        )
-        ax_s.text(stuff_x + stuff_depth / 2.0, t_mm + H_mm * 0.5, f"Polyfill\n({fill_pct}%)", color="#ddd6fe", fontsize=7.5, ha="center", va="center")
-
-    if is_ported:
-        ph_draw = min(p_h_mm if "Slot" in port_style else p_dia_mm, H_mm * 0.4)
-        py_s = t_mm if ("Slot" in port_style and ("1 Shared" in port_style or "3 Shared" in port_style)) else (t_mm + H_mm * 0.12)
-        straight_len = min(p_len_mm, D_mm * 0.88)
-        ax_s.add_patch(patches.Rectangle((0, py_s), straight_len, ph_draw, lw=1.5, ec="#fb923c", fc="#431407"))
-        if p_len_mm > D_mm * 0.88:
-            rem_len = min(p_len_mm - straight_len, H_mm * 0.55)
-            ax_s.add_patch(patches.Rectangle((straight_len - ph_draw, py_s + ph_draw), ph_draw, rem_len, lw=1.5, ec="#fb923c", fc="#431407"))
-
-    ax_s.set_xlim(-Do * 0.08, Do * 1.08)
-    ax_s.set_ylim(-Ho * 0.14, Ho * 1.12)
-    ax_s.set_title("Side Cutaway", color="#e6edf3", fontsize=9, pad=2)
-    ax_s.text(Do / 2.0, -Ho * 0.09, f"D: {D_box_in:.1f}{len_lbl} (t={t_box_in:.2f}{len_lbl})", color="#94a3b8", fontsize=7.5, ha="center")
-
-    plt.tight_layout(pad=0.3)
-    return fig_bp
-
-def draw_paraflex_o_end_blueprint(L_ext, H_ext, t, H_low, H_high, drv_x, tap_e1, cutout_mm):
-    fig_pf, ax = plt.subplots(figsize=(5.4, 3.3), facecolor="#0e1117")
-    ax.set_facecolor("#161b22")
-    ax.set_aspect("equal")
-    ax.axis("off")
-
-    # Outer cabinet walls
-    ax.add_patch(patches.Rectangle((0, 0), L_ext, H_ext, lw=1.6, ec="#94a3b8", fc="#1e293b"))
-    # High resonator (bottom orange chamber)
-    ax.add_patch(patches.Rectangle((t, t), L_ext - t, H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
-    # Horizontal baffle separating high and low chambers
-    baffle_y = t + H_high
-    baffle_len = max(100.0, L_ext - t - tap_e1)
-    ax.add_patch(patches.Rectangle((t, baffle_y), baffle_len, t, lw=1.0, ec="#94a3b8", fc="#334155"))
-    # Low resonator lower leg & upper leg (blue path)
-    y_low1 = baffle_y + t
-    ax.add_patch(patches.Rectangle((t, y_low1), L_ext - 2 * t, H_low, lw=1.0, ec="#38bdf8", fc="#0c4a6e", alpha=0.55))
-    mid_div_y = y_low1 + H_low
-    mid_div_len = max(100.0, L_ext - 3 * t - H_low)
-    ax.add_patch(patches.Rectangle((t + H_low, mid_div_y), mid_div_len, t, lw=1.0, ec="#94a3b8", fc="#334155"))
-    y_low2 = mid_div_y + t
-    ax.add_patch(patches.Rectangle((t, y_low2), L_ext - 2 * t, H_low, lw=1.0, ec="#38bdf8", fc="#0c4a6e", alpha=0.55))
-
-    # Driver position on baffle
-    drv_cx = np.clip(t + drv_x, t + cutout_mm * 0.4, L_ext - tap_e1 - cutout_mm * 0.4)
-    ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 4), cutout_mm, t + 8, lw=1.5, ec="#38bdf8", fc="#0f172a"))
-    ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.5, ha="center", va="center", fontweight="bold")
-
-    # Tap junction J marker
-    j_x = L_ext - tap_e1
-    ax.axvline(j_x, ymin=0.12, ymax=0.88, color="#fbbf24", ls=":", lw=1.2)
-    ax.text(j_x, t + H_high * 0.5, "J", color="#fbbf24", fontsize=8.5, fontweight="bold", ha="right", va="center")
-    ax.text(L_ext - tap_e1 / 2.0, t + H_high * 0.15, "Exit (S5)", color="#fdba74", fontsize=7.5, ha="center")
-
-    ax.set_xlim(-L_ext * 0.05, L_ext * 1.05)
-    ax.set_ylim(-H_ext * 0.12, H_ext * 1.08)
-    ax.set_title("Live Type O End-Firing Cutaway", color="#e6edf3", fontsize=9, pad=2)
-    ax.text(L_ext / 2.0, -H_ext * 0.08, f"Ext: {L_ext/len_scale:.1f} × {H_ext/len_scale:.1f} {len_lbl}  (t={t/len_scale:.2f}{len_lbl})", color="#94a3b8", fontsize=7.5, ha="center")
-    plt.tight_layout(pad=0.3)
-    return fig_pf
 # --- SECTION 1: DRIVER PARAMETERS WITH INDEPENDENT UNIT TOGGLE ---
 drv_hdr, drv_unit_col = st.columns([3.0, 1.2])
 with drv_hdr:
@@ -334,61 +227,53 @@ with d4:
     Xmax_in = st.number_input(f"Xmax ({d_len_lbl})", value=round(13.5 / d_len_scale, 3), help="Maximum one-way linear excursion")
     t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
 
-# --- SECTION 2: ENCLOSURE DIMENSIONS & LIVE BLUEPRINT / REFERENCE ---
+# --- SECTION 2: ENCLOSURE DIMENSIONS & LIVE BLUEPRINT ---
 dim_col, diag_col = st.columns([1.55, 1.25])
 
 with dim_col:
     if is_paraflex:
-        if preset == "Type O End-Firing":
-            pf_input_mode = st.radio(
-                "Dimension Entry Mode",
-                ["Parametric External Box (Auto-Pathlengths)", "Manual Pathlengths (L1–L3, H1–H3)"],
-                horizontal=True
-            )
-        else:
-            pf_input_mode = "Manual Pathlengths (L1–L3, H1–H3)"
+        pf_input_mode = st.radio(
+            "Dimension Entry Mode",
+            ["Parametric External Box (Auto-Pathlengths)", "Manual Pathlengths (L1–L3, H1–H3)"],
+            horizontal=True
+        )
 
         if pf_input_mode.startswith("Parametric"):
             st.markdown("<h4>External Cabinet & Duct Sizes</h4>", unsafe_allow_html=True)
             p_r1_1, p_r1_2, p_r1_3, p_r1_4 = st.columns(4)
-            W_in = p_r1_1.number_input(f"Internal Width W ({len_lbl})", value=round(574.0 / len_scale, 2), help="Internal enclosure width perpendicular to the side-view blueprint")
-            L_ext_in = p_r1_2.number_input(f"External Length ({len_lbl})", value=round(1118.0 / len_scale, 2), help="Overall front-to-back external cabinet length")
-            H_ext_in = p_r1_3.number_input(f"External Height ({len_lbl})", value=round(782.0 / len_scale, 2), help="Overall top-to-bottom external cabinet height")
-            H_low_in = p_r1_4.number_input(f"H_low Duct ({len_lbl})", value=round(180.0 / len_scale, 2), help="Duct height of the low-tuned blue resonator")
+            W_in = p_r1_1.number_input(f"Internal Width W ({len_lbl})", value=round(p_data["W"] / len_scale, 2), help="Internal enclosure width perpendicular to the side-view blueprint")
+            L_ext_in = p_r1_2.number_input(f"External Length ({len_lbl})", value=round(p_data["L_ext"] / len_scale, 2), help="Overall front-to-back external cabinet length")
+            H_ext_in = p_r1_3.number_input(f"External Height ({len_lbl})", value=round(p_data["H_ext"] / len_scale, 2), help="Overall top-to-bottom external cabinet height")
+            H_low_in = p_r1_4.number_input(f"H_low Duct ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2), help="Duct height (and tap opening width) of the low-tuned blue resonator")
 
-            st.markdown("<h4>Driver Offset & Tap Junction (J)</h4>", unsafe_allow_html=True)
+            st.markdown("<h4>Driver Offset & Tap Opening (E1)</h4>", unsafe_allow_html=True)
             p_r2_1, p_r2_2, p_r2_3, _ = st.columns(4)
-            drv_offset_in = p_r2_1.number_input(f"Driver Offset ({len_lbl})", value=round(288.0 / len_scale, 2), help="Distance from inner rear wall (S6) to center of driver")
-            tap_e1_in = p_r2_2.number_input(f"Tap / Exit E1 ({len_lbl})", value=round(288.0 / len_scale, 2), help="Distance from open mouth (S5) back to tap junction J")
-            H_high_auto_mm = max(50.0, (H_ext_in * len_scale) - 4.0 * (t_box_in * len_scale) - 2.0 * (H_low_in * len_scale))
-            p_r2_3.metric("Derived H_high", f"{H_high_auto_mm / len_scale:.1f} {len_lbl}")
+            drv_offset_in = p_r2_1.number_input(f"Driver Offset ({len_lbl})", value=round(p_data["drv_off"] / len_scale, 2), help="Distance from inner rear wall (S6) to center of driver")
+            tap_e1_in = p_r2_2.number_input(f"Tap / Exit E1 ({len_lbl})", value=round(p_data["tap_e1"] / len_scale, 2), help="Distance from open mouth (S5) back to center of the H_low tap opening")
 
-            # Auto-derive internal segment pathlengths from external geometry
             t_mm = t_box_in * len_scale
             L_ext_mm = L_ext_in * len_scale
             H_ext_mm = H_ext_in * len_scale
             H_low_mm = H_low_in * len_scale
-            H_high_mm = H_high_auto_mm
-            H_exit_mm = H_high_mm
             drv_mm = drv_offset_in * len_scale
             e1_mm = tap_e1_in * len_scale
 
+            bends = p_data["bends"]
+            H_high_mm = max(50.0, H_ext_mm - (bends + 2) * t_mm - bends * H_low_mm)
+            p_r2_3.metric("Derived H_high", f"{H_high_mm / len_scale:.1f} {len_lbl}")
+
+            H_exit_mm = H_high_mm if preset != "Type A" else max(80.0, H_high_mm * 0.85)
             L_S1_S2_mm = max(50.0, (L_ext_mm - 2 * t_mm) - drv_mm + 0.5 * H_low_mm)
-            L_S2_S3_mm = max(100.0, drv_mm + (L_ext_mm - 2 * t_mm - H_low_mm) + 2.0 * (H_low_mm + t_mm))
+            L_S2_S3_mm = max(100.0, drv_mm + (bends - 1) * (L_ext_mm - 2 * t_mm - H_low_mm) + bends * (H_low_mm + t_mm))
             L_S3_J_mm = max(40.0, H_low_mm + t_mm)
             L_S6_S7_mm = max(50.0, drv_mm)
             L_S7_S8_mm = max(50.0, (L_ext_mm - t_mm) - drv_mm - e1_mm - 90.0)
             L_S8_J_mm = 90.0
             L_J_S5_mm = max(50.0, e1_mm)
 
-            H_high_in = H_high_mm / len_scale
-            H_exit_in = H_exit_mm / len_scale
-            L_S1_S2_in = L_S1_S2_mm / len_scale
-            L_S2_S3_in = L_S2_S3_mm / len_scale
-            L_S3_J_in = L_S3_J_mm / len_scale
-            L_S6_S7_in = L_S6_S7_mm / len_scale
-            L_S7_S8_in = L_S7_S8_mm / len_scale
-            L_S8_J_in = L_S8_J_mm / len_scale
+            H_high_in, H_exit_in = H_high_mm / len_scale, H_exit_mm / len_scale
+            L_S1_S2_in, L_S2_S3_in, L_S3_J_in = L_S1_S2_mm / len_scale, L_S2_S3_mm / len_scale, L_S3_J_mm / len_scale
+            L_S6_S7_in, L_S7_S8_in, L_S8_J_in = L_S6_S7_mm / len_scale, L_S7_S8_mm / len_scale, L_S8_J_mm / len_scale
             L_J_S5_in = L_J_S5_mm / len_scale
         else:
             st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
@@ -410,6 +295,8 @@ with dim_col:
             H_exit_in = e1.number_input(f"H_exit ({len_lbl})", value=round(p_data["H_exit"] / len_scale, 2), help="Height of the shared exit mouth")
             L_J_S5_in = e2.number_input(f"E1 ({len_lbl})", value=round(p_data["L_J_S5"] / len_scale, 2), help="J → S5: Length of shared exit from junction to mouth")
             W_in = e3.number_input(f"W — Width ({len_lbl})", value=round(p_data["W"] / len_scale, 2), help="Internal enclosure width perpendicular to the side-view drawing")
+            L_ext_in, H_ext_in = p_data["L_ext"] / len_scale, p_data["H_ext"] / len_scale
+            drv_offset_in, tap_e1_in = L_S6_S7_in, L_J_S5_in
     else:
         st.markdown("<h4>Internal Enclosure Dimensions</h4>", unsafe_allow_html=True)
         b1, b2, b3, b4 = st.columns(4)
@@ -469,33 +356,20 @@ with diag_col:
     st.markdown("<div style='margin-top: 0.45rem;'></div>", unsafe_allow_html=True)
     cutout_draw_mm = (cutout_in * d_len_scale) if cutout_in > 0 else (2.0 * np.sqrt(((Sd_in * d_area_scale) * 1e-4) / np.pi) * 1080.0)
     if is_paraflex:
-        if preset == "Type O End-Firing" and pf_input_mode.startswith("Parametric"):
-            st.subheader("Live Parametric Blueprint")
-            pf_fig = draw_paraflex_o_end_blueprint(
-                L_ext_in * len_scale, H_ext_in * len_scale, t_box_in * len_scale,
-                H_low_in * len_scale, H_high_in * len_scale, drv_offset_in * len_scale,
-                tap_e1_in * len_scale, cutout_draw_mm
-            )
-            st.pyplot(pf_fig)
-        else:
-            st.subheader("Topology Reference (Side View)")
-            diag_file = p_data["img"]
-            if diag_file and os.path.exists(diag_file):
-                st.image(diag_file, use_container_width=True)
-            else:
-                st.info(
-                    f"**{preset} Side View**\n\n"
-                    f"Upload `{diag_file}` to GitHub to display the reference drawing here.\n\n"
-                    "• **Low:** `H_low`, `L1`, `L2`, `L3`\n"
-                    "• **High:** `H_high`, `H1`, `H2`, `H3`\n"
-                    "• **Exit:** `H_exit`, `E1`"
-                )
+        st.subheader("Live Parametric Blueprint")
+        pf_fig = draw_paraflex_blueprint(
+            preset, L_ext_in * len_scale, H_ext_in * len_scale, t_box_in * len_scale,
+            H_low_in * len_scale, H_high_in * len_scale, drv_offset_in * len_scale,
+            tap_e1_in * len_scale, cutout_draw_mm, len_scale, len_lbl
+        )
+        st.pyplot(pf_fig)
     else:
         st.subheader("Live Enclosure Blueprint")
         bp_fig = draw_box_blueprint(
             W_in * len_scale, H_box_in * len_scale, D_box_in * len_scale, t_box_in * len_scale,
             cutout_draw_mm, preset == "Bass Reflex (Ported)", port_style, num_ports,
-            p_dia_in * len_scale, p_w_in * len_scale, p_h_in * len_scale, p_len_in * len_scale, fill_pct
+            p_dia_in * len_scale, p_w_in * len_scale, p_h_in * len_scale, p_len_in * len_scale,
+            drivers_per_cab, W_in, H_box_in, D_box_in, t_box_in, len_lbl, fill_pct
         )
         st.pyplot(bp_fig)
 # --- CONVERT INPUTS TO SI UNITS & AUTO-DERIVE MISSING SPECS ---
@@ -563,17 +437,13 @@ else:
 
 # --- BOUNDARY & ENVIRONMENT LOADING FACTORS ---
 if env_mode == "Outdoor / Open Ground":
-    env_mult = 1.0
-    cabin_gain = False
+    env_mult, cabin_gain = 1.0, False
 elif env_mode == "Large Indoor / Wall-Loaded":
-    env_mult = 2.0
-    cabin_gain = False
+    env_mult, cabin_gain = 2.0, False
 elif env_mode == "Home Theater / Corner-Loaded":
-    env_mult = 4.0
-    cabin_gain = False
+    env_mult, cabin_gain = 4.0, False
 else:
-    env_mult = 4.0
-    cabin_gain = True
+    env_mult, cabin_gain = 4.0, True
 
 # --- PREPARE TOPOLOGY GEOMETRY ---
 if is_paraflex:
@@ -630,10 +500,7 @@ def simulate_freq(f):
 
     if is_paraflex:
         k = w / c * (1 + loss * (1 - 1j))
-        A_low = H_low * W
-        A_high = H_high * W
-        A_exit = H_exit * W
-
+        A_low, A_high, A_exit = H_low * W, H_high * W, H_exit * W
         nodes, ducts = {}, []
         def n(name): return nodes.setdefault(name, len(nodes))
         def duct(a, b, L, A): ducts.append((n(a), n(b), max(L, 0.005), max(A, 1e-4)))
@@ -658,13 +525,9 @@ def simulate_freq(f):
             Zc = Z0 / A
             y11 = 1.0 / (Zc * np.tanh(g * L))
             y12 = -1.0 / (Zc * np.sinh(g * L))
-            Y[a, a] += y11
-            Y[b, b] += y11
-            Y[a, b] += y12
-            Y[b, a] += y12
+            Y[a, a] += y11; Y[b, b] += y11; Y[a, b] += y12; Y[b, a] += y12
 
         Y[nodes["S2"], nodes["S2"]] += 1j * w * v_cone / (rho * c**2)
-
         A_total_mouth = A_exit * num_cabs
         rad_a = np.sqrt(A_total_mouth / np.pi)
         x = 2 * w / c * rad_a
@@ -674,8 +537,7 @@ def simulate_freq(f):
         Y[m, m] += 1.0 / Zr_cab
 
         src = np.zeros(N, dtype=complex)
-        src[nodes["S2"]] = 1.0
-        src[nodes["S7"]] = -1.0
+        src[nodes["S2"]] = 1.0; src[nodes["S7"]] = -1.0
         p = np.linalg.solve(Y, src)
 
         Za = p[nodes["S2"]] - p[nodes["S7"]]
@@ -708,7 +570,6 @@ def simulate_freq(f):
     spl = 20 * np.log10(max(env_mult * rho * f * abs(U_rad_total) / 20e-6, 1e-12))
     if cabin_gain and f < 55.0:
         spl += 12.0 * np.log2(55.0 / f)
-
     xpk = np.sqrt(2) * abs(v) / w * 1000.0
     return spl, abs(Zin) / num_cabs, np.angle(Zin, deg=True), xpk
 
@@ -719,7 +580,6 @@ spl, z_mag, z_ph, x_pk = res[:, 0], res[:, 1], res[:, 2], res[:, 3]
 # --- KEY METRICS ---
 z_mins = np.where((z_mag[1:-1] < z_mag[:-2]) & (z_mag[1:-1] <= z_mag[2:]))[0] + 1
 z_maxs = np.where((z_mag[1:-1] > z_mag[:-2]) & (z_mag[1:-1] >= z_mag[2:]))[0] + 1
-
 v_limit = V_CAB * Xmax_mm / np.maximum(x_pk, 1e-6)
 band_mask = (freqs >= 25) & (freqs <= 120)
 min_v_lim = v_limit[band_mask].min()
