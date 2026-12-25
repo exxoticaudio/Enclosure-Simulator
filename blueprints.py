@@ -273,10 +273,10 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         y_div2 = y_div1 + t + pass_h
 
         ax.add_patch(patches.Rectangle((open_l - t, baffle_y), t, (y_div2 + t) - baffle_y, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
-        # Lower floating divider (starts at t + H_low on left, connects into vertical drop wall at open_l - t)
-        ax.add_patch(patches.Rectangle((t + H_low, y_div1), max(30.0, (open_l - t) - (t + H_low)), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
-        # Upper floating divider (starts at left wall t, leaves H_low gap on right before vertical drop wall)
-        ax.add_patch(patches.Rectangle((t, y_div2), max(30.0, (open_l - t - H_low) - t), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+        # Lower horizontal divider: anchored to LEFT outer wall (t), leaves H_low gap on RIGHT before vertical wall
+        ax.add_patch(patches.Rectangle((t, y_div1), max(30.0, (open_l - t - H_low) - t), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+        # Upper horizontal divider: leaves H_low gap on LEFT, anchored into vertical drop wall at open_l - t
+        ax.add_patch(patches.Rectangle((t + H_low, y_div2), max(30.0, (open_l - t) - (t + H_low)), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
 
         # Dashed Throat Opening, Downward Exit Mouth & Driver on Left-Center Baffle
         ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.5, zorder=5)
