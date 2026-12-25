@@ -287,7 +287,7 @@ with dim_col:
             p_r2_1, p_r2_2, p_r2_3, _ = st.columns(4)
             drv_offset_in = p_r2_1.number_input(f"Driver Offset ({len_lbl})", value=round(p_data["drv_off"] / len_scale, 2), help="Distance from inner rear wall (S6) to center of driver")
 
-                        if preset == "Type O (Standard)":
+            if preset == "Type O (Standard)":
                 exit_sz_in = p_r2_2.number_input(
                     f"Exit Width ({len_lbl})",
                     value=round(p_data["exit_sz"] / len_scale, 2),
@@ -337,6 +337,7 @@ with dim_col:
                 L_S7_S8_mm = max(50.0, drv_cx_mm - open_r_mm)
                 L_S8_J_mm = max(40.0, H_low_mm)
                 L_J_S5_mm = max(50.0, open_l_mm)
+                
             elif preset == "Type O (Standard)":
                 # Fixed S1/S3 drop at left wall; movable downward exit S5 centered at tap_mm
                 open_r_mm = t_mm + H_low_mm
@@ -370,43 +371,7 @@ with dim_col:
             H_high_in, H_exit_in = H_high_mm / len_scale, H_exit_mm / len_scale
             L_S1_S2_in, L_S2_S3_in, L_S3_J_in = L_S1_S2_mm / len_scale, L_S2_S3_mm / len_scale, L_S3_J_mm / len_scale
             L_S6_S7_in, L_S7_S8_in, L_S8_J_in = L_S6_S7_mm / len_scale, L_S7_S8_mm / len_scale, L_S8_J_mm / len_scale
-            L_J_S5_in = L_J_S5_mm / len_scale
-
-
-            if preset == "Type O End-Firing":
-                # S1 starts at right face of vertical wall (open_r); S5 exit is on the left
-                open_l_mm = np.clip(tap_mm - 0.5 * H_low_mm, t_mm, L_ext_mm - t_mm - H_low_mm)
-                open_r_mm = open_l_mm + H_low_mm
-                drv_cx_mm = np.clip((L_ext_mm - t_mm) - drv_mm, open_r_mm + t_mm + 80.0, L_ext_mm - t_mm - 80.0)
-
-                L_S1_S2_mm = max(50.0, drv_cx_mm - (open_r_mm + t_mm))
-                right_turn_mm = max(40.0, (L_ext_mm - t_mm) - drv_cx_mm) + (H_low_mm + t_mm)
-                top_run_mm = max(100.0, L_ext_mm - 2.0 * t_mm - H_low_mm)
-                left_turn_mm = (H_low_mm + t_mm) + max(40.0, tap_mm - (t_mm + 0.5 * H_low_mm))
-                L_S2_S3_mm = right_turn_mm + top_run_mm + left_turn_mm
-                L_S3_J_mm = max(40.0, 0.5 * H_low_mm + t_mm + 0.5 * H_high_mm)
-
-                L_S6_S7_mm = max(50.0, drv_mm)
-                L_S7_S8_mm = max(50.0, drv_cx_mm - open_r_mm)
-                L_S8_J_mm = max(40.0, H_low_mm)
-                L_J_S5_mm = max(50.0, open_l_mm)
-            else:
-                open_r_mm = np.clip(L_ext_mm - tap_mm + 0.5 * H_low_mm, t_mm + 150.0, L_ext_mm - t_mm)
-                upper_run_mm = max(80.0, open_r_mm - t_mm - 0.5 * H_low_mm)
-                lower_run_mm = max(80.0, (L_ext_mm - tap_mm) - drv_mm)
-
-                L_S1_S2_mm = max(50.0, (open_r_mm - t_mm) - drv_mm)
-                L_S2_S3_mm = max(100.0, drv_mm + (bends - 1) * upper_run_mm + bends * (H_low_mm + t_mm))
-                L_S3_J_mm = max(40.0, H_low_mm + t_mm)
-                L_S6_S7_mm = max(50.0, drv_mm)
-                L_S7_S8_mm = max(50.0, lower_run_mm - 90.0)
-                L_S8_J_mm = 90.0
-                L_J_S5_mm = max(50.0, tap_mm)
-
-            H_high_in, H_exit_in = H_high_mm / len_scale, H_exit_mm / len_scale
-            L_S1_S2_in, L_S2_S3_in, L_S3_J_in = L_S1_S2_mm / len_scale, L_S2_S3_mm / len_scale, L_S3_J_mm / len_scale
-            L_S6_S7_in, L_S7_S8_in, L_S8_J_in = L_S6_S7_mm / len_scale, L_S7_S8_mm / len_scale, L_S8_J_mm / len_scale
-            L_J_S5_in = L_J_S5_mm / len_scale
+            L_J_S5_in = L_J_S5_mm / len_scale           
 
         else:
             st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
@@ -430,6 +395,7 @@ with dim_col:
             W_in = e3.number_input(f"W — Width ({len_lbl})", value=round(p_data["W"] / len_scale, 2))
             L_ext_in, H_ext_in = p_data["L_ext"] / len_scale, p_data["H_ext"] / len_scale
             drv_offset_in, tap_off_in, exit_sz_in = L_S6_S7_in, L_J_S5_in, H_exit_in
+            
     else:
         show_nodes = False
         st.markdown("<h4>Internal Enclosure Dimensions</h4>", unsafe_allow_html=True)
