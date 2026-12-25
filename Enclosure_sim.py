@@ -203,12 +203,37 @@ vol_scale = 28.3168 if is_imp else 1.0
 len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
 
-# --- SECTION 1: DRIVER PARAMETERS (NATIVE ? TOOLTIPS & ALIGNED PILL SELECTORS) ---
+# --- SECTION 1: DRIVER PARAMETERS (AUTO-CONVERTING PILLS & ALIGNED ROWS) ---
 st.subheader("Driver Parameters")
+
+def _conv_sd():
+    u = st.session_state.get("sd_unit_pill", "cm²")
+    prev = st.session_state.get("_prev_sd_u", "cm²")
+    if u and u != prev and "sd_val" in st.session_state:
+        st.session_state["sd_val"] = round(st.session_state["sd_val"] / 6.4516 if u == "in²" else st.session_state["sd_val"] * 6.4516, 2)
+    if u:
+        st.session_state["_prev_sd_u"] = u
+
+def _conv_vas():
+    u = st.session_state.get("vas_unit_pill", "L")
+    prev = st.session_state.get("_prev_vas_u", "L")
+    if u and u != prev and "vas_val" in st.session_state:
+        st.session_state["vas_val"] = round(st.session_state["vas_val"] / 28.3168 if u == "ft³" else st.session_state["vas_val"] * 28.3168, 3)
+    if u:
+        st.session_state["_prev_vas_u"] = u
+
+def _conv_xmax():
+    u = st.session_state.get("xmax_unit_pill", "mm")
+    prev = st.session_state.get("_prev_xmax_u", "mm")
+    if u and u != prev and "xmax_val" in st.session_state:
+        st.session_state["xmax_val"] = round(st.session_state["xmax_val"] / 25.4 if u == "in" else st.session_state["xmax_val"] * 25.4, 3)
+    if u:
+        st.session_state["_prev_xmax_u"] = u
+
 d1, d2, d3, d4 = st.columns(4)
 with d1:
-    Sd_in = st.number_input("Sd", value=1225.0, help="Effective piston radiating area of one driver")
-    sd_unit = st.pills("Sd Unit", ["cm²", "in²"], default="cm²", label_visibility="collapsed")
+    Sd_in = st.number_input("Sd", value=1225.0, key="sd_val", help="Effective piston radiating area of one driver")
+    sd_unit = st.pills("Sd Unit", ["cm²", "in²"], default="cm²", key="sd_unit_pill", on_change=_conv_sd, label_visibility="collapsed") or "cm²"
     sd_scale = 6.4516 if sd_unit == "in²" else 1.0
     Qes = st.number_input(
         "Qes", value=0.21, format="%.3f",
@@ -216,16 +241,16 @@ with d1:
     )
 with d2:
     Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
-    st.markdown("<div style='height: 2.35rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 2.65rem;'></div>", unsafe_allow_html=True)
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
 with d3:
-    Vas_in = st.number_input("Vas", value=242.0, help="Equivalent compliance volume")
-    vas_unit = st.pills("Vas Unit", ["L", "ft³"], default="L", label_visibility="collapsed")
+    Vas_in = st.number_input("Vas", value=242.0, key="vas_val", help="Equivalent compliance volume")
+    vas_unit = st.pills("Vas Unit", ["L", "ft³"], default="L", key="vas_unit_pill", on_change=_conv_vas, label_visibility="collapsed") or "L"
     vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
     Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
 with d4:
-    Xmax_in = st.number_input("Xmax", value=13.5, help="Maximum one-way linear excursion")
-    xmax_unit = st.pills("Xmax Unit", ["mm", "in"], default="mm", label_visibility="collapsed")
+    Xmax_in = st.number_input("Xmax", value=13.5, key="xmax_val", help="Maximum one-way linear excursion")
+    xmax_unit = st.pills("Xmax Unit", ["mm", "in"], default="mm", key="xmax_unit_pill", on_change=_conv_xmax, label_visibility="collapsed") or "mm"
     xmax_scale = 25.4 if xmax_unit == "in" else 1.0
     t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
 
