@@ -51,33 +51,6 @@ st.markdown("""
             padding-bottom: 0 !important;
         }
         
-       # --- SECTION 1: DRIVER PARAMETERS (NATIVE ? TOOLTIPS & ALIGNED PILL SELECTORS) ---
-st.subheader("Driver Parameters")
-d1, d2, d3, d4 = st.columns(4)
-with d1:
-    Sd_in = st.number_input("Sd", value=1225.0, help="Effective piston radiating area of one driver")
-    sd_unit = st.pills("Sd Unit", ["cm²", "in²"], default="cm²", label_visibility="collapsed")
-    sd_scale = 6.4516 if sd_unit == "in²" else 1.0
-    Qes = st.number_input(
-        "Qes", value=0.21, format="%.3f",
-        help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
-    )
-with d2:
-    Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
-    st.markdown("<div style='height: 2.15rem;'></div>", unsafe_allow_html=True)
-    Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
-with d3:
-    Vas_in = st.number_input("Vas", value=242.0, help="Equivalent compliance volume")
-    vas_unit = st.pills("Vas Unit", ["L", "ft³"], default="L", label_visibility="collapsed")
-    vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
-    Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
-with d4:
-    Xmax_in = st.number_input("Xmax", value=13.5, help="Maximum one-way linear excursion")
-    xmax_unit = st.pills("Xmax Unit", ["mm", "in"], default="mm", label_visibility="collapsed")
-    xmax_scale = 25.4 if xmax_unit == "in" else 1.0
-    t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
-
-
         h3, h4 {
             font-size: 1.02rem !important;
             font-weight: 700 !important;
@@ -230,31 +203,32 @@ vol_scale = 28.3168 if is_imp else 1.0
 len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
 
-# --- SECTION 1: DRIVER PARAMETERS (NATIVE ? TOOLTIPS & PIXEL-ALIGNED ROWS) ---
+# --- SECTION 1: DRIVER PARAMETERS (NATIVE ? TOOLTIPS & ALIGNED PILL SELECTORS) ---
 st.subheader("Driver Parameters")
 d1, d2, d3, d4 = st.columns(4)
 with d1:
-    sd_unit = st.radio("Sd", ["cm²", "in²"], horizontal=True, help="Effective piston radiating area of one driver")
+    Sd_in = st.number_input("Sd", value=1225.0, help="Effective piston radiating area of one driver")
+    sd_unit = st.pills("Sd Unit", ["cm²", "in²"], default="cm²", label_visibility="collapsed")
     sd_scale = 6.4516 if sd_unit == "in²" else 1.0
-    Sd_in = st.number_input("Sd Value", value=1225.0, label_visibility="collapsed")
     Qes = st.number_input(
         "Qes", value=0.21, format="%.3f",
         help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
     )
 with d2:
-    st.radio("Fs (Hz)", ["Hz"], horizontal=True, help="Free-air resonance frequency")
-    Fs = st.number_input("Fs Value", value=29.5, label_visibility="collapsed")
+    Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
+    st.markdown("<div style='height: 2.35rem;'></div>", unsafe_allow_html=True)
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
 with d3:
-    vas_unit = st.radio("Vas", ["L", "ft³"], horizontal=True, help="Equivalent compliance volume")
+    Vas_in = st.number_input("Vas", value=242.0, help="Equivalent compliance volume")
+    vas_unit = st.pills("Vas Unit", ["L", "ft³"], default="L", label_visibility="collapsed")
     vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
-    Vas_in = st.number_input("Vas Value", value=242.0, label_visibility="collapsed")
     Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
 with d4:
-    xmax_unit = st.radio("Xmax", ["mm", "in"], horizontal=True, help="Maximum one-way linear excursion")
+    Xmax_in = st.number_input("Xmax", value=13.5, help="Maximum one-way linear excursion")
+    xmax_unit = st.pills("Xmax Unit", ["mm", "in"], default="mm", label_visibility="collapsed")
     xmax_scale = 25.4 if xmax_unit == "in" else 1.0
-    Xmax_in = st.number_input("Xmax Value", value=13.5, label_visibility="collapsed")
     t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
+
 
 # --- SECTION 2: ENCLOSURE DIMENSIONS & LIVE BLUEPRINT ---
 dim_col, diag_col = st.columns([1.55, 1.25])
