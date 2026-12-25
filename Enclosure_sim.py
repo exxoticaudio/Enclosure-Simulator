@@ -37,7 +37,7 @@ st.markdown("""
             font-size: 0.82rem !important;
             margin-bottom: 0.05rem !important;
         }
-/* Remove blank vertical gap when label_visibility="collapsed" is used */
+        /* Remove blank vertical gap when label_visibility="collapsed" is used */
         div[data-testid="stNumberInput"] label[aria-hidden="true"],
         div[data-testid="stRadio"] label[aria-hidden="true"] {
             display: none !important;
@@ -51,42 +51,48 @@ st.markdown("""
             padding-bottom: 0 !important;
         }
         
-        /* Put label, radio options, and native ? tooltip on one horizontal row */
+        /* Put label (left), radio options (middle), and native ? tooltip (far right) on one row */
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Sd"]),
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Fs (Hz)"]),
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Vas"]),
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Xmax"]) {
+            position: relative !important;
             display: flex !important;
             flex-direction: row !important;
             align-items: center !important;
-            gap: 0.45rem !important;
             width: 100% !important;
             margin-bottom: 0.1rem !important;
         }
-        /* Stretch the label wrapper so the ? tooltip pins to the far right edge */
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Sd"]) > label,
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Fs (Hz)"]) > label,
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Vas"]) > label,
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Xmax"]) > label {
-            flex: 1 !important;
             width: 100% !important;
             display: flex !important;
             justify-content: space-between !important;
             align-items: center !important;
-            order: 2 !important;
+            margin-bottom: 0 !important;
         }
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Sd"]) > div,
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Fs (Hz)"]) > div,
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Vas"]) > div,
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Xmax"]) > div {
-            order: 1 !important;
-            flex-shrink: 0 !important;
+        /* Position radio options immediately to the right of the parameter label text */
+        div[role="radiogroup"][aria-label="Sd"] {
+            position: absolute !important;
+            left: 1.8rem !important;
+            z-index: 2 !important;
+        }
+        div[role="radiogroup"][aria-label="Vas"] {
+            position: absolute !important;
+            left: 2.1rem !important;
+            z-index: 2 !important;
+        }
+        div[role="radiogroup"][aria-label="Xmax"] {
+            position: absolute !important;
+            left: 2.7rem !important;
+            z-index: 2 !important;
         }
         /* Hide the redundant red radio button next to Fs (Hz) while preserving row height */
         div[role="radiogroup"][aria-label="Fs (Hz)"] label {
             display: none !important;
         }
-
 
         h3, h4 {
             font-size: 1.02rem !important;
