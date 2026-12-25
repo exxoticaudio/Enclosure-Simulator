@@ -51,53 +51,31 @@ st.markdown("""
             padding-bottom: 0 !important;
         }
         
-        /* Put label (left), radio options (middle), and native ? tooltip (far right) on one row */
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Sd"]),
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Fs (Hz)"]),
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Vas"]),
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Xmax"]) {
-            position: relative !important;
-            display: flex !important;
-            flex-direction: row !important;
-            align-items: center !important;
-            width: 100% !important;
-            margin-bottom: 0.1rem !important;
-        }
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Sd"]) > label,
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Fs (Hz)"]) > label,
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Vas"]) > label,
-        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Xmax"]) > label {
-            width: 100% !important;
-            display: flex !important;
-            justify-content: space-between !important;
-            align-items: center !important;
-            margin-bottom: 0 !important;
-        }
-        /* Position radio options horizontally next to the parameter label text */
-        div[role="radiogroup"][aria-label="Sd"] {
-            position: absolute !important;
-            left: 1.8rem !important;
-            display: flex !important;
-            flex-direction: row !important;
-            white-space: nowrap !important;
-            z-index: 2 !important;
-        }
-        div[role="radiogroup"][aria-label="Vas"] {
-            position: absolute !important;
-            left: 2.1rem !important;
-            display: flex !important;
-            flex-direction: row !important;
-            white-space: nowrap !important;
-            z-index: 2 !important;
-        }
-        div[role="radiogroup"][aria-label="Xmax"] {
-            position: absolute !important;
-            left: 2.7rem !important;
-            display: flex !important;
-            flex-direction: row !important;
-            white-space: nowrap !important;
-            z-index: 2 !important;
-        }
+       # --- SECTION 1: DRIVER PARAMETERS (NATIVE ? TOOLTIPS & ALIGNED PILL SELECTORS) ---
+st.subheader("Driver Parameters")
+d1, d2, d3, d4 = st.columns(4)
+with d1:
+    Sd_in = st.number_input("Sd", value=1225.0, help="Effective piston radiating area of one driver")
+    sd_unit = st.pills("Sd Unit", ["cm²", "in²"], default="cm²", label_visibility="collapsed")
+    sd_scale = 6.4516 if sd_unit == "in²" else 1.0
+    Qes = st.number_input(
+        "Qes", value=0.21, format="%.3f",
+        help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
+    )
+with d2:
+    Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
+    st.markdown("<div style='height: 2.15rem;'></div>", unsafe_allow_html=True)
+    Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
+with d3:
+    Vas_in = st.number_input("Vas", value=242.0, help="Equivalent compliance volume")
+    vas_unit = st.pills("Vas Unit", ["L", "ft³"], default="L", label_visibility="collapsed")
+    vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
+    Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
+with d4:
+    Xmax_in = st.number_input("Xmax", value=13.5, help="Maximum one-way linear excursion")
+    xmax_unit = st.pills("Xmax Unit", ["mm", "in"], default="mm", label_visibility="collapsed")
+    xmax_scale = 25.4 if xmax_unit == "in" else 1.0
+    t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
 
 
         h3, h4 {
