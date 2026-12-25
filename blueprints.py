@@ -82,43 +82,55 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
     ax.add_patch(patches.Rectangle((0, 0), L_ext, H_ext, lw=1.6, ec="#94a3b8", fc="#1e293b"))
 
     if preset == "Type O End-Firing":
-        ax.add_patch(patches.Rectangle((t, t), L_ext - t, H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
+        # Exit S5 is on the LEFT (x=0); Rear Wall S6 & Driver are on the RIGHT (x=L_ext)
         baffle_y = t + H_high
-
-        tap_cx = np.clip(L_ext - tap_off, t + cutout_mm + H_low * 0.8, L_ext - t - H_low * 0.5)
-        open_l = tap_cx - H_low / 2.0
-        open_r = tap_cx + H_low / 2.0
-
         y_low1 = baffle_y + t
         mid_y = y_low1 + H_low
         y_low2 = mid_y + t
 
-        # Borderless blue cavity fill bounded on the right by the vertical wall at open_r
-        ax.add_patch(patches.Rectangle((t, y_low1), open_r - t, (H_ext - t) - y_low1, lw=0, fc="#0c4a6e", alpha=0.55))
+        # Throat S3/L3 is centered at tap_off from the LEFT exit mouth (x=0)
+        tap_cx = np.clip(tap_off, t + H_low * 0.6, L_ext - t - cutout_mm - H_low * 0.8)
+        open_l = tap_cx - H_low / 2.0
+        open_r = tap_cx + H_low / 2.0
 
-        # Horizontal baffle (left of throat + right lip to mouth)
-        ax.add_patch(patches.Rectangle((t, baffle_y), open_l - t, t, lw=1.0, ec="#94a3b8", fc="#334155", zorder=3))
-        if open_r < L_ext - t:
-            ax.add_patch(patches.Rectangle((open_r, baffle_y), (L_ext - t) - open_r, t, lw=1.0, ec="#94a3b8", fc="#334155", zorder=3))
+        # Color zones: Yellow Shared Exit (left), Orange High Chamber (right), Blue Low Resonator (top)
+        ax.add_patch(patches.Rectangle((0, t), open_l, H_high, lw=0, fc="#eab308", alpha=0.45))
+        ax.add_patch(patches.Rectangle((open_l, t), (L_ext - t) - open_l, H_high, lw=0, fc="#ea580c", alpha=0.45))
+        ax.add_patch(patches.Rectangle((t, y_low1), L_ext - 2 * t, (H_ext - t) - y_low1, lw=0, fc="#0284c7", alpha=0.35))
 
-        # Middle horizontal divider (H_low gap on left turnaround + H_low gap on right drop chute)
-        ax.add_patch(patches.Rectangle((t + H_low, mid_y), max(20.0, open_l - (t + H_low)), t, lw=1.0, ec="#94a3b8", fc="#334155", zorder=3))
+        # Solid Outer Perimeter Walls (Left wall only above H_high so S5 exit is open on left)
+        ax.add_patch(patches.Rectangle((0, 0), L_ext, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom
+        ax.add_patch(patches.Rectangle((0, H_ext - t), L_ext, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Top
+        ax.add_patch(patches.Rectangle((L_ext - t, 0), t, H_ext, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Right rear wall
+        ax.add_patch(patches.Rectangle((0, baffle_y), t, H_ext - baffle_y, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Upper-left wall
 
-        # Full-height vertical wall at open_r from baffle_y up to top inner ceiling (H_ext - t)
-        ax.add_patch(patches.Rectangle((open_r, baffle_y), t, (H_ext - t) - baffle_y, lw=1.0, ec="#94a3b8", fc="#334155", zorder=3))
+        # Solid Horizontal Baffle (left lip from x=0 to open_l, and right deck from open_r to right wall)
+        if open_l > 0:
+            ax.add_patch(patches.Rectangle((0, baffle_y), open_l, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+        ax.add_patch(patches.Rectangle((open_r, baffle_y), (L_ext - t) - open_r, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
 
-        ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.4, zorder=4)
-        drv_cx = np.clip(t + drv_x, t + cutout_mm * 0.48, open_l - cutout_mm * 0.48)
-        ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 3), cutout_mm, t + 6, lw=1.5, ec="#38bdf8", fc="#0f172a", zorder=5))
-        ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.2, ha="center", va="center", fontweight="bold", zorder=6)
-        ax.text(L_ext - tap_off / 2.0, t + H_high * 0.22, f"Exit E1 ({tap_off/len_scale:.1f}{len_lbl})", color="#fdba74", fontsize=7.2, ha="center")
+        # Solid Vertical Wall at open_r (S1 starts on its right face; S3 drops down its left face)
+        ax.add_patch(patches.Rectangle((open_r, baffle_y), t, mid_y - baffle_y + t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+
+        # Solid Floating Middle Horizontal Divider (gaps of H_low on BOTH left and right ends)
+        div_l = t + H_low
+        div_r = L_ext - t - H_low
+        if div_r > div_l + 20:
+            ax.add_patch(patches.Rectangle((div_l, mid_y), div_r - div_l, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+
+        # Dashed Throat Opening & Driver on Right Side of Baffle
+        ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.5, zorder=5)
+        drv_cx = np.clip((L_ext - t) - drv_x, open_r + t + cutout_mm * 0.52, (L_ext - t) - cutout_mm * 0.48)
+        ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 4), cutout_mm, t + 8, lw=1.6, ec="#f97316", fc="#0f172a", zorder=6))
+        ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#ffedd5", fontsize=7.2, ha="center", va="center", fontweight="bold", zorder=7)
+        ax.text(open_l / 2.0, t + H_high * 0.25, f"Exit S5\n(E1={tap_off/len_scale:.0f}{len_lbl})", color="#fef08a", fontsize=7.0, ha="center", zorder=6)
 
         if show_nodes:
             _draw_nodes(ax, {
-                "S1": (open_r - 14, y_low2 + H_low * 0.5), "S2": (drv_cx, y_low1 + H_low * 0.4),
-                "S3": (tap_cx, y_low1 + H_low * 0.5), "J": (tap_cx, t + H_high * 0.65),
-                "S5": (L_ext - 12, t + H_high * 0.5), "S6": (t + 16, t + H_high * 0.5),
-                "S7": (drv_cx, t + H_high * 0.5), "S8": (open_l - 25, t + H_high * 0.5)
+                "S1": (open_r + t + 14, y_low1 + H_low * 0.5), "S2": (drv_cx, y_low1 + H_low * 0.45),
+                "S3": (tap_cx, y_low1 + H_low * 0.5), "J": (open_l * 0.65, t + H_high * 0.5),
+                "S5": (14, t + H_high * 0.5), "S6": (L_ext - t - 16, t + H_high * 0.5),
+                "S7": (drv_cx, t + H_high * 0.5), "S8": (open_r + 18, t + H_high * 0.5)
             })
 
 

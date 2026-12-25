@@ -217,9 +217,10 @@ with d1:
         help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
     )
 with d2:
-    st.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Fs (Hz)</div>", unsafe_allow_html=True)
-    Fs = st.number_input("Fs Value", value=29.5, label_visibility="collapsed", help="Free-air resonance frequency")
+    st.markdown("<div style='height: 0.42rem;'></div>", unsafe_allow_html=True)
+    Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
+
 with d3:
     c3_l, c3_r = st.columns([0.48, 1.52])
     c3_l.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Vas</div>", unsafe_allow_html=True)
@@ -286,22 +287,41 @@ with dim_col:
             H_exit_mm = exit_mm if preset == "Type O (Standard)" else H_high_mm
             p_r2_3.metric("Derived H_high", f"{H_high_mm / len_scale:.1f} {len_lbl}")
 
-            open_r_mm = np.clip(L_ext_mm - tap_mm + 0.5 * H_low_mm, t_mm + 150.0, L_ext_mm - t_mm)
-            upper_run_mm = max(80.0, open_r_mm - t_mm - 0.5 * H_low_mm)
-            lower_run_mm = max(80.0, (L_ext_mm - tap_mm) - drv_mm)
+            if preset == "Type O End-Firing":
+                # S1 starts at right face of vertical wall (open_r); S5 exit is on the left
+                open_l_mm = np.clip(tap_mm - 0.5 * H_low_mm, t_mm, L_ext_mm - t_mm - H_low_mm)
+                open_r_mm = open_l_mm + H_low_mm
+                drv_cx_mm = np.clip((L_ext_mm - t_mm) - drv_mm, open_r_mm + t_mm + 80.0, L_ext_mm - t_mm - 80.0)
 
-            L_S1_S2_mm = max(50.0, (open_r_mm - t_mm) - drv_mm)
-            L_S2_S3_mm = max(100.0, drv_mm + (bends - 1) * upper_run_mm + bends * (H_low_mm + t_mm))
-            L_S3_J_mm = max(40.0, H_low_mm + t_mm)
-            L_S6_S7_mm = max(50.0, drv_mm)
-            L_S7_S8_mm = max(50.0, lower_run_mm - 90.0)
-            L_S8_J_mm = 90.0
-            L_J_S5_mm = max(50.0, tap_mm)
+                L_S1_S2_mm = max(50.0, drv_cx_mm - (open_r_mm + t_mm))
+                right_turn_mm = max(40.0, (L_ext_mm - t_mm) - drv_cx_mm) + (H_low_mm + t_mm)
+                top_run_mm = max(100.0, L_ext_mm - 2.0 * t_mm - H_low_mm)
+                left_turn_mm = (H_low_mm + t_mm) + max(40.0, tap_mm - (t_mm + 0.5 * H_low_mm))
+                L_S2_S3_mm = right_turn_mm + top_run_mm + left_turn_mm
+                L_S3_J_mm = max(40.0, 0.5 * H_low_mm + t_mm + 0.5 * H_high_mm)
+
+                L_S6_S7_mm = max(50.0, drv_mm)
+                L_S7_S8_mm = max(50.0, drv_cx_mm - open_r_mm)
+                L_S8_J_mm = max(40.0, H_low_mm)
+                L_J_S5_mm = max(50.0, open_l_mm)
+            else:
+                open_r_mm = np.clip(L_ext_mm - tap_mm + 0.5 * H_low_mm, t_mm + 150.0, L_ext_mm - t_mm)
+                upper_run_mm = max(80.0, open_r_mm - t_mm - 0.5 * H_low_mm)
+                lower_run_mm = max(80.0, (L_ext_mm - tap_mm) - drv_mm)
+
+                L_S1_S2_mm = max(50.0, (open_r_mm - t_mm) - drv_mm)
+                L_S2_S3_mm = max(100.0, drv_mm + (bends - 1) * upper_run_mm + bends * (H_low_mm + t_mm))
+                L_S3_J_mm = max(40.0, H_low_mm + t_mm)
+                L_S6_S7_mm = max(50.0, drv_mm)
+                L_S7_S8_mm = max(50.0, lower_run_mm - 90.0)
+                L_S8_J_mm = 90.0
+                L_J_S5_mm = max(50.0, tap_mm)
 
             H_high_in, H_exit_in = H_high_mm / len_scale, H_exit_mm / len_scale
             L_S1_S2_in, L_S2_S3_in, L_S3_J_in = L_S1_S2_mm / len_scale, L_S2_S3_mm / len_scale, L_S3_J_mm / len_scale
             L_S6_S7_in, L_S7_S8_in, L_S8_J_in = L_S6_S7_mm / len_scale, L_S7_S8_mm / len_scale, L_S8_J_mm / len_scale
             L_J_S5_in = L_J_S5_mm / len_scale
+
         else:
             st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
             l1, l2, l3, l4 = st.columns(4)
