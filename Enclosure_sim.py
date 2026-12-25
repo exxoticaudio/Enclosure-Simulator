@@ -21,7 +21,7 @@ st.markdown("""
             padding-bottom: 1.0rem;
         }
         div[data-testid="stVerticalBlock"] > div {
-            gap: 0.30rem;
+            gap: 0.28rem;
         }
         div[data-testid="stNumberInput"] > div,
         div[data-testid="stNumberInput"] input,
@@ -41,8 +41,8 @@ st.markdown("""
             font-size: 1.02rem !important;
             font-weight: 700 !important;
             color: #4da6ff !important;
-            margin-top: 0.50rem !important;
-            margin-bottom: 0.15rem !important;
+            margin-top: 0.45rem !important;
+            margin-bottom: 0.12rem !important;
             padding: 0 !important;
         }
         div[data-testid="stMetric"] {
@@ -156,25 +156,25 @@ else:
 st.markdown("<hr style='margin: 0.25rem 0 0.45rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
 PRESETS = {
     "Type O End-Firing": {
-        "W": 574.0, "L_ext": 1118.0, "H_ext": 782.0, "drv_off": 288.0, "tap_e1": 288.0,
+        "W": 574.0, "L_ext": 1118.0, "H_ext": 782.0, "drv_off": 288.0, "tap_off": 288.0, "exit_sz": 288.0,
         "H_low": 180.0, "L_S1_S2": 458.0, "L_S2_S3": 1544.0, "L_S3_J": 184.0,
         "H_high": 368.0, "L_S6_S7": 288.0, "L_S7_S8": 434.0, "L_S8_J": 90.0,
         "H_exit": 368.0, "L_J_S5": 288.0, "bends": 2
     },
     "Type C": {
-        "W": 574.0, "L_ext": 995.0, "H_ext": 566.0, "drv_off": 244.0, "tap_e1": 107.0,
+        "W": 574.0, "L_ext": 995.0, "H_ext": 566.0, "drv_off": 244.0, "tap_off": 150.0, "exit_sz": 107.0,
         "H_low": 107.0, "L_S1_S2": 540.0, "L_S2_S3": 1739.0, "L_S3_J": 107.0,
         "H_high": 280.0, "L_S6_S7": 244.0, "L_S7_S8": 562.0, "L_S8_J": 43.0,
         "H_exit": 280.0, "L_J_S5": 107.0, "bends": 2
     },
     "Type O (Standard)": {
-        "W": 574.0, "L_ext": 1042.0, "H_ext": 762.0, "drv_off": 244.0, "tap_e1": 185.0,
+        "W": 574.0, "L_ext": 1042.0, "H_ext": 762.0, "drv_off": 244.0, "tap_off": 89.0, "exit_sz": 185.0,
         "H_low": 178.0, "L_S1_S2": 899.0, "L_S2_S3": 1487.0, "L_S3_J": 189.0,
         "H_high": 334.0, "L_S6_S7": 244.0, "L_S7_S8": 585.0, "L_S8_J": 177.0,
         "H_exit": 355.0, "L_J_S5": 185.0, "bends": 2
     },
     "Type A": {
-        "W": 574.0, "L_ext": 970.0, "H_ext": 732.0, "drv_off": 359.0, "tap_e1": 133.0,
+        "W": 574.0, "L_ext": 970.0, "H_ext": 732.0, "drv_off": 359.0, "tap_off": 210.0, "exit_sz": 133.0,
         "H_low": 150.0, "L_S1_S2": 524.0, "L_S2_S3": 1435.0, "L_S3_J": 91.0,
         "H_high": 192.0, "L_S6_S7": 359.0, "L_S7_S8": 368.0, "L_S8_J": 74.0,
         "H_exit": 159.0, "L_J_S5": 133.0, "bends": 4
@@ -189,42 +189,30 @@ vol_scale = 28.3168 if is_imp else 1.0
 len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
 
-# --- SECTION 1: DRIVER PARAMETERS WITH INDEPENDENT UNIT TOGGLE ---
-drv_hdr, drv_unit_col = st.columns([3.0, 1.2])
-with drv_hdr:
-    st.subheader("Driver Parameters")
-with drv_unit_col:
-    drv_units = st.radio(
-        "Driver Spec Units",
-        ["Metric (cm², L, mm)", "Imperial (in², ft³, in)"],
-        horizontal=True,
-        label_visibility="collapsed",
-        help="Toggle units specifically for Driver T/S parameters (Sd, Vas, Xmax)"
-    )
-
-drv_is_imp = drv_units.startswith("Imperial")
-d_len_scale = 25.4 if drv_is_imp else 1.0
-d_vol_scale = 28.3168 if drv_is_imp else 1.0
-d_area_scale = 6.4516 if drv_is_imp else 1.0
-d_len_lbl = "in" if drv_is_imp else "mm"
-d_vol_lbl = "ft³" if drv_is_imp else "L"
-d_area_lbl = "in²" if drv_is_imp else "cm²"
-
+# --- SECTION 1: DRIVER PARAMETERS WITH INDIVIDUAL UNIT SELECTORS ---
+st.subheader("Driver Parameters")
 d1, d2, d3, d4 = st.columns(4)
 with d1:
-    Sd_in = st.number_input(f"Sd ({d_area_lbl})", value=round(1225.0 / d_area_scale, 2), help="Effective piston radiating area of one driver")
+    sd_unit = st.selectbox("Sd Units", ["cm²", "in²"], label_visibility="collapsed")
+    sd_scale = 6.4516 if sd_unit == "in²" else 1.0
+    Sd_in = st.number_input(f"Sd ({sd_unit})", value=round(1225.0 / sd_scale, 2), help="Effective piston radiating area of one driver")
     Qes = st.number_input(
         "Qes", value=0.21, format="%.3f",
         help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
     )
 with d2:
+    st.markdown("<div style='height: 1.75rem;'></div>", unsafe_allow_html=True)
     Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
 with d3:
-    Vas_in = st.number_input(f"Vas ({d_vol_lbl})", value=round(242.0 / d_vol_scale, 3), help="Equivalent compliance volume")
+    vas_unit = st.selectbox("Vas Units", ["L", "ft³"], label_visibility="collapsed")
+    vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
+    Vas_in = st.number_input(f"Vas ({vas_unit})", value=round(242.0 / vas_scale, 3), help="Equivalent compliance volume")
     Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
 with d4:
-    Xmax_in = st.number_input(f"Xmax ({d_len_lbl})", value=round(13.5 / d_len_scale, 3), help="Maximum one-way linear excursion")
+    xmax_unit = st.selectbox("Xmax Units", ["mm", "in"], label_visibility="collapsed")
+    xmax_scale = 25.4 if xmax_unit == "in" else 1.0
+    Xmax_in = st.number_input(f"Xmax ({xmax_unit})", value=round(13.5 / xmax_scale, 3), help="Maximum one-way linear excursion")
     t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
 
 # --- SECTION 2: ENCLOSURE DIMENSIONS & LIVE BLUEPRINT ---
@@ -234,9 +222,10 @@ with dim_col:
     if is_paraflex:
         pf_input_mode = st.radio(
             "Dimension Entry Mode",
-            ["Parametric External Box (Auto-Pathlengths)", "Manual Pathlengths (L1–L3, H1–H3)"],
+            ["Parametric External Box (Auto-Pathlengths)", "Manual Pathlengths (S1–S8, J)"],
             horizontal=True
         )
+        show_nodes = not pf_input_mode.startswith("Parametric")
 
         if pf_input_mode.startswith("Parametric"):
             st.markdown("<h4>External Cabinet & Duct Sizes</h4>", unsafe_allow_html=True)
@@ -244,32 +233,39 @@ with dim_col:
             W_in = p_r1_1.number_input(f"Internal Width W ({len_lbl})", value=round(p_data["W"] / len_scale, 2), help="Internal enclosure width perpendicular to the side-view blueprint")
             L_ext_in = p_r1_2.number_input(f"External Length ({len_lbl})", value=round(p_data["L_ext"] / len_scale, 2), help="Overall front-to-back external cabinet length")
             H_ext_in = p_r1_3.number_input(f"External Height ({len_lbl})", value=round(p_data["H_ext"] / len_scale, 2), help="Overall top-to-bottom external cabinet height")
-            H_low_in = p_r1_4.number_input(f"H_low Duct ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2), help="Duct height (and tap opening width) of the low-tuned blue resonator")
+            H_low_in = p_r1_4.number_input(f"H_low Duct ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2), help="Duct height (and throat width) of the low-tuned blue resonator")
 
-            st.markdown("<h4>Driver Offset & Tap Opening (E1)</h4>", unsafe_allow_html=True)
-            p_r2_1, p_r2_2, p_r2_3, _ = st.columns(4)
+            st.markdown("<h4>Driver Offset, Tap & Exit Geometry</h4>", unsafe_allow_html=True)
+            p_r2_1, p_r2_2, p_r2_3, p_r2_4 = st.columns(4)
             drv_offset_in = p_r2_1.number_input(f"Driver Offset ({len_lbl})", value=round(p_data["drv_off"] / len_scale, 2), help="Distance from inner rear wall (S6) to center of driver")
-            tap_e1_in = p_r2_2.number_input(f"Tap / Exit E1 ({len_lbl})", value=round(p_data["tap_e1"] / len_scale, 2), help="Distance from open mouth (S5) back to center of the H_low tap opening")
+
+            if preset == "Type O (Standard)":
+                tap_off_in = H_low_in / 2.0
+                exit_sz_in = p_r2_2.number_input(f"Exit Height ({len_lbl})", value=round(p_data["exit_sz"] / len_scale, 2), help="Width/height of the downward-firing shared exit mouth (S5)")
+            else:
+                tap_off_in = p_r2_2.number_input(f"Tap Offset ({len_lbl})", value=round(p_data["tap_off"] / len_scale, 2), help="Distance from front face back to center of the H_low tap opening")
+                exit_sz_in = p_r2_3.number_input(f"Exit Length E1 ({len_lbl})", value=round(p_data["exit_sz"] / len_scale, 2), help="Shared exit length from tap junction (J) to open mouth (S5)")
 
             t_mm = t_box_in * len_scale
             L_ext_mm = L_ext_in * len_scale
             H_ext_mm = H_ext_in * len_scale
             H_low_mm = H_low_in * len_scale
             drv_mm = drv_offset_in * len_scale
-            e1_mm = tap_e1_in * len_scale
+            tap_mm = tap_off_in * len_scale
+            exit_mm = exit_sz_in * len_scale
 
             bends = p_data["bends"]
             H_high_mm = max(50.0, H_ext_mm - (bends + 2) * t_mm - bends * H_low_mm)
-            p_r2_3.metric("Derived H_high", f"{H_high_mm / len_scale:.1f} {len_lbl}")
+            p_r2_4.metric("Derived H_high", f"{H_high_mm / len_scale:.1f} {len_lbl}")
 
-            H_exit_mm = H_high_mm if preset != "Type A" else max(80.0, H_high_mm * 0.85)
+            H_exit_mm = exit_mm if preset == "Type O (Standard)" else (H_high_mm if preset != "Type A" else max(80.0, H_high_mm * 0.85))
             L_S1_S2_mm = max(50.0, (L_ext_mm - 2 * t_mm) - drv_mm + 0.5 * H_low_mm)
             L_S2_S3_mm = max(100.0, drv_mm + (bends - 1) * (L_ext_mm - 2 * t_mm - H_low_mm) + bends * (H_low_mm + t_mm))
             L_S3_J_mm = max(40.0, H_low_mm + t_mm)
             L_S6_S7_mm = max(50.0, drv_mm)
-            L_S7_S8_mm = max(50.0, (L_ext_mm - t_mm) - drv_mm - e1_mm - 90.0)
+            L_S7_S8_mm = max(50.0, (L_ext_mm - t_mm) - drv_mm - tap_mm - 90.0)
             L_S8_J_mm = 90.0
-            L_J_S5_mm = max(50.0, e1_mm)
+            L_J_S5_mm = max(50.0, exit_mm)
 
             H_high_in, H_exit_in = H_high_mm / len_scale, H_exit_mm / len_scale
             L_S1_S2_in, L_S2_S3_in, L_S3_J_in = L_S1_S2_mm / len_scale, L_S2_S3_mm / len_scale, L_S3_J_mm / len_scale
@@ -278,26 +274,27 @@ with dim_col:
         else:
             st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
             l1, l2, l3, l4 = st.columns(4)
-            H_low_in = l1.number_input(f"H_low ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2), help="Duct height of the low-tuned resonator")
-            L_S1_S2_in = l2.number_input(f"L1 ({len_lbl})", value=round(p_data["L_S1_S2"] / len_scale, 2), help="S1 → S2: Closed end to center of driver cone")
-            L_S2_S3_in = l3.number_input(f"L2 ({len_lbl})", value=round(p_data["L_S2_S3"] / len_scale, 2), help="S2 → S3: Centerline path length around the fold(s)")
-            L_S3_J_in = l4.number_input(f"L3 ({len_lbl})", value=round(p_data["L_S3_J"] / len_scale, 2), help="S3 → J: Final turn into the merge junction")
+            H_low_in = l1.number_input(f"H_low ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2))
+            L_S1_S2_in = l2.number_input(f"L1: S1→S2 ({len_lbl})", value=round(p_data["L_S1_S2"] / len_scale, 2))
+            L_S2_S3_in = l3.number_input(f"L2: S2→S3 ({len_lbl})", value=round(p_data["L_S2_S3"] / len_scale, 2))
+            L_S3_J_in = l4.number_input(f"L3: S3→J ({len_lbl})", value=round(p_data["L_S3_J"] / len_scale, 2))
 
             st.markdown("<h4>High Resonator (Orange Path)</h4>", unsafe_allow_html=True)
             h1, h2, h3, h4 = st.columns(4)
-            H_high_in = h1.number_input(f"H_high ({len_lbl})", value=round(p_data["H_high"] / len_scale, 2), help="Duct height of the high-tuned resonator")
-            L_S6_S7_in = h2.number_input(f"H1 ({len_lbl})", value=round(p_data["L_S6_S7"] / len_scale, 2), help="S6 → S7: Rear wall to center of driver magnet")
-            L_S7_S8_in = h3.number_input(f"H2 ({len_lbl})", value=round(p_data["L_S7_S8"] / len_scale, 2), help="S7 → S8: Center of driver magnet to throat start")
-            L_S8_J_in = h4.number_input(f"H3 ({len_lbl})", value=round(p_data["L_S8_J"] / len_scale, 2), help="S8 → J: Throat length into the merge junction")
+            H_high_in = h1.number_input(f"H_high ({len_lbl})", value=round(p_data["H_high"] / len_scale, 2))
+            L_S6_S7_in = h2.number_input(f"H1: S6→S7 ({len_lbl})", value=round(p_data["L_S6_S7"] / len_scale, 2))
+            L_S7_S8_in = h3.number_input(f"H2: S7→S8 ({len_lbl})", value=round(p_data["L_S7_S8"] / len_scale, 2))
+            L_S8_J_in = h4.number_input(f"H3: S8→J ({len_lbl})", value=round(p_data["L_S8_J"] / len_scale, 2))
 
             st.markdown("<h4>Shared Exit & Width</h4>", unsafe_allow_html=True)
             e1, e2, e3, _ = st.columns(4)
-            H_exit_in = e1.number_input(f"H_exit ({len_lbl})", value=round(p_data["H_exit"] / len_scale, 2), help="Height of the shared exit mouth")
-            L_J_S5_in = e2.number_input(f"E1 ({len_lbl})", value=round(p_data["L_J_S5"] / len_scale, 2), help="J → S5: Length of shared exit from junction to mouth")
-            W_in = e3.number_input(f"W — Width ({len_lbl})", value=round(p_data["W"] / len_scale, 2), help="Internal enclosure width perpendicular to the side-view drawing")
+            H_exit_in = e1.number_input(f"H_exit ({len_lbl})", value=round(p_data["H_exit"] / len_scale, 2))
+            L_J_S5_in = e2.number_input(f"E1: J→S5 ({len_lbl})", value=round(p_data["L_J_S5"] / len_scale, 2))
+            W_in = e3.number_input(f"W — Width ({len_lbl})", value=round(p_data["W"] / len_scale, 2))
             L_ext_in, H_ext_in = p_data["L_ext"] / len_scale, p_data["H_ext"] / len_scale
-            drv_offset_in, tap_e1_in = L_S6_S7_in, L_J_S5_in
+            drv_offset_in, tap_off_in, exit_sz_in = L_S6_S7_in, L_J_S5_in, L_J_S5_in
     else:
+        show_nodes = False
         st.markdown("<h4>Internal Enclosure Dimensions</h4>", unsafe_allow_html=True)
         b1, b2, b3, b4 = st.columns(4)
         W_in = b1.number_input(f"Internal Width W ({len_lbl})", value=round(574.0 / len_scale, 2), help="Internal cabinet width")
@@ -348,19 +345,19 @@ with dim_col:
             ["Auto (Le > ⅔ Re)", "Force On", "Force Off"],
             help="Semi-inductive voice coil damping model. Auto enables when Le > (2/3) * Re."
         )
-        cutout_in = a3.number_input(f"Cutout Dia ({d_len_lbl}, 0=auto)", value=round(424.0 / d_len_scale, 2), help="Baffle cutout diameter (auto-estimated from Sd if 0)")
-        v_cone_in = a3.number_input(f"V_cone ({d_vol_lbl}, 0=auto)", value=0.0, step=0.1, help="Cone cavity volume added to low resonator (auto-estimated from Sd if 0)")
-        v_disp_in = a4.number_input(f"V_disp ({d_vol_lbl}, 0=auto)", value=0.0, step=0.1, help="Motor/basket volume subtracted from high resonator (auto-estimated from Sd if 0)")
+        cutout_in = a3.number_input(f"Cutout Dia ({xmax_unit}, 0=auto)", value=round(424.0 / xmax_scale, 2), help="Baffle cutout diameter (auto-estimated from Sd if 0)")
+        v_cone_in = a3.number_input(f"V_cone ({vas_unit}, 0=auto)", value=0.0, step=0.1, help="Cone cavity volume added to low resonator (auto-estimated from Sd if 0)")
+        v_disp_in = a4.number_input(f"V_disp ({vas_unit}, 0=auto)", value=0.0, step=0.1, help="Motor/basket volume subtracted from high resonator (auto-estimated from Sd if 0)")
 
 with diag_col:
     st.markdown("<div style='margin-top: 0.45rem;'></div>", unsafe_allow_html=True)
-    cutout_draw_mm = (cutout_in * d_len_scale) if cutout_in > 0 else (2.0 * np.sqrt(((Sd_in * d_area_scale) * 1e-4) / np.pi) * 1080.0)
+    cutout_draw_mm = (cutout_in * xmax_scale) if cutout_in > 0 else (2.0 * np.sqrt(((Sd_in * sd_scale) * 1e-4) / np.pi) * 1080.0)
     if is_paraflex:
         st.subheader("Live Parametric Blueprint")
         pf_fig = draw_paraflex_blueprint(
             preset, L_ext_in * len_scale, H_ext_in * len_scale, t_box_in * len_scale,
             H_low_in * len_scale, H_high_in * len_scale, drv_offset_in * len_scale,
-            tap_e1_in * len_scale, cutout_draw_mm, len_scale, len_lbl
+            tap_off_in * len_scale, exit_sz_in * len_scale, cutout_draw_mm, len_scale, len_lbl, show_nodes
         )
         st.pyplot(pf_fig)
     else:
@@ -374,14 +371,14 @@ with diag_col:
         st.pyplot(bp_fig)
 # --- CONVERT INPUTS TO SI UNITS & AUTO-DERIVE MISSING SPECS ---
 rho, c = 1.204, 343.0
-Sd_single = (Sd_in * d_area_scale) * 1e-4
-Vas_single = (Vas_in * d_vol_scale) * 1e-3
+Sd_single = (Sd_in * sd_scale) * 1e-4
+Vas_single = (Vas_in * vas_scale) * 1e-3
 Le = Le_mh * 1e-3
-Xmax_mm = Xmax_in * d_len_scale
+Xmax_mm = Xmax_in * xmax_scale
 
-cutout_m = ((cutout_in * d_len_scale) * 1e-3) if cutout_in > 0 else (2.0 * np.sqrt(Sd_single / np.pi) * 1.08)
-v_cone_single = ((v_cone_in * d_vol_scale) * 1e-3) if v_cone_in > 0 else (0.082 * Sd_single)
-v_disp_single = ((v_disp_in * d_vol_scale) * 1e-3) if v_disp_in > 0 else (0.115 * Sd_single)
+cutout_m = ((cutout_in * xmax_scale) * 1e-3) if cutout_in > 0 else (2.0 * np.sqrt(Sd_single / np.pi) * 1.08)
+v_cone_single = ((v_cone_in * vas_scale) * 1e-3) if v_cone_in > 0 else (0.082 * Sd_single)
+v_disp_single = ((v_disp_in * vas_scale) * 1e-3) if v_disp_in > 0 else (0.115 * Sd_single)
 
 Sd = Sd_single * drivers_per_cab
 Vas = Vas_single * drivers_per_cab
@@ -490,7 +487,6 @@ else:
 
     V_net = max(0.002, (V_gross - v_disp - V_port_disp) * (1.0 + 0.15 * (fill_pct / 100.0)))
     Cab_box = V_net / (rho * c**2)
-
 # --- SOLVER ---
 loss = 0.008
 
@@ -628,17 +624,18 @@ for text in leg.get_texts():
     text.set_color("#e6edf3")
 ax[2].set_ylabel("Cone Excursion (mm peak)")
 ax[2].set_xlabel("Frequency (Hz)")
+
 for a in ax:
     a.minorticks_on()
     a.grid(True, which="major", color="#8b949e", linestyle="-", linewidth=0.6, alpha=0.35)
     a.grid(True, which="minor", color="#8b949e", linestyle=":", linewidth=0.45, alpha=0.20)
+
 ax[2].set_xticks([15, 20, 30, 40, 50, 60, 80, 100, 150, 200])
 ax[2].set_xticklabels([15, 20, 30, 40, 50, 60, 80, 100, 150, 200])
 ax[2].set_xlim(15, 200)
 plt.tight_layout()
 st.pyplot(fig)
 
-#--- EXPORT CSV ---
-
+# --- EXPORT CSV ---
 df = pd.DataFrame({"Hz": freqs, "SPL_dB": spl, "Z_ohm": z_mag, "Z_phase_deg": z_ph, "X_mm_peak": x_pk})
 st.download_button("Download Simulation CSV", df.to_csv(index=False), file_name=f"{preset.replace(' ', '_')}_sim.csv", mime="text/csv")
