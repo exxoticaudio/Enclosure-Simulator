@@ -51,7 +51,7 @@ st.markdown("""
             padding-bottom: 0 !important;
         }
         
-/* Put label, radio options, and native ? tooltip on one horizontal row */
+        /* Put label, radio options, and native ? tooltip on one horizontal row */
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Sd"]),
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Fs (Hz)"]),
         div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Vas"]),
@@ -59,10 +59,34 @@ st.markdown("""
             display: flex !important;
             flex-direction: row !important;
             align-items: center !important;
-            justify-content: space-between !important;
+            gap: 0.45rem !important;
             width: 100% !important;
             margin-bottom: 0.1rem !important;
         }
+        /* Stretch the label wrapper so the ? tooltip pins to the far right edge */
+        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Sd"]) > label,
+        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Fs (Hz)"]) > label,
+        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Vas"]) > label,
+        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Xmax"]) > label {
+            flex: 1 !important;
+            width: 100% !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            order: 2 !important;
+        }
+        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Sd"]) > div,
+        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Fs (Hz)"]) > div,
+        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Vas"]) > div,
+        div[data-testid="stRadio"]:has(div[role="radiogroup"][aria-label="Xmax"]) > div {
+            order: 1 !important;
+            flex-shrink: 0 !important;
+        }
+        /* Hide the redundant red radio button next to Fs (Hz) while preserving row height */
+        div[role="radiogroup"][aria-label="Fs (Hz)"] label {
+            display: none !important;
+        }
+
 
         h3, h4 {
             font-size: 1.02rem !important;
