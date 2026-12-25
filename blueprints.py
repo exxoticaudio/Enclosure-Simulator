@@ -238,39 +238,63 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
             })
 
 
-    else:  # Type A
-        ax.add_patch(patches.Rectangle((t, t), L_ext - t, H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
+    else:  # Type A (Downward Exit S5 + Right H_low Drop Chute + 3-Pass Upper Fold)
         baffle_y = t + H_high
-        tap_cx = np.clip(L_ext - tap_off, t + cutout_mm + H_low * 0.8, L_ext - t - H_low * 0.5)
-        open_l = tap_cx - H_low / 2.0
-        open_r = tap_cx + H_low / 2.0
+        open_r = L_ext - t
+        open_l = open_r - H_low
 
-        ax.add_patch(patches.Rectangle((t, baffle_y), open_l - t, t, lw=1.0, ec="#94a3b8", fc="#334155"))
-        if open_r < L_ext - t:
-            ax.add_patch(patches.Rectangle((open_r, baffle_y), (L_ext - t) - open_r, t, lw=1.0, ec="#94a3b8", fc="#334155"))
+        # Downward exit mouth S5 of width exit_sz centered at tap_off from left inner wall (t)
+        exit_w = np.clip(exit_sz, 50.0, L_ext * 0.55)
+        exit_cx = np.clip(t + tap_off, t + exit_w / 2.0, L_ext - t - exit_w / 2.0)
+        ex_l = exit_cx - exit_w / 2.0
+        ex_r = exit_cx + exit_w / 2.0
 
-        rem_h = max(60.0, H_ext - baffle_y - 4 * t)
+        # Color zones: Orange High Chamber (left bottom), Yellow Shared Exit (right/exit bottom), Blue Low Resonator (top)
+        ax.add_patch(patches.Rectangle((t, t), max(0.0, ex_l - t), H_high, lw=0, fc="#ea580c", alpha=0.45))
+        ax.add_patch(patches.Rectangle((ex_l, t), (L_ext - t) - ex_l, H_high, lw=0, fc="#eab308", alpha=0.45))
+        ax.add_patch(patches.Rectangle((t, baffle_y + t), L_ext - 2 * t, max(20.0, (H_ext - t) - (baffle_y + t)), lw=0, fc="#0284c7", alpha=0.35))
+
+        # Solid Outer Perimeter Walls (Bottom wall open across downward exit mouth ex_l..ex_r)
+        ax.add_patch(patches.Rectangle((0, H_ext - t), L_ext, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Top
+        ax.add_patch(patches.Rectangle((0, 0), t, H_ext, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Left wall
+        ax.add_patch(patches.Rectangle((L_ext - t, 0), t, H_ext, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Right rear wall
+        if ex_l > 0:
+            ax.add_patch(patches.Rectangle((0, 0), ex_l, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom-left floor
+        if ex_r < L_ext:
+            ax.add_patch(patches.Rectangle((ex_r, 0), L_ext - ex_r, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom-right floor
+
+        # Solid Horizontal Baffle (runs from left wall t to open_l, leaving H_low drop chute at far right)
+        ax.add_patch(patches.Rectangle((t, baffle_y), max(40.0, open_l - t), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+
+        # Vertical wall on left side of right-hand drop chute (from baffle_y up through 2nd pass)
+        rem_h = max(60.0, (H_ext - t) - (baffle_y + t) - 2 * t)
         pass_h = rem_h / 3.0
-        for idx in range(3):
-            py = baffle_y + t + idx * (pass_h + t)
-            ax.add_patch(patches.Rectangle((t, py), L_ext - 2 * t, pass_h, lw=0.7, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
-            if idx < 2:
-                div_x = (t + H_low) if idx == 0 else t
-                ax.add_patch(patches.Rectangle((div_x, py + pass_h), L_ext - 2 * t - H_low, t, lw=0.9, ec="#94a3b8", fc="#334155"))
+        y_div1 = baffle_y + t + pass_h
+        y_div2 = y_div1 + t + pass_h
 
-        drv_cx = np.clip(t + drv_x, t + cutout_mm * 0.48, open_l - cutout_mm * 0.48)
-        ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 3), cutout_mm, t + 6, lw=1.5, ec="#38bdf8", fc="#0f172a"))
-        ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.2, ha="center", va="center", fontweight="bold")
-        ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.4)
-        ax.text(L_ext - tap_off / 2.0, t + H_high * 0.22, f"Exit ({H_high/len_scale:.1f}{len_lbl})", color="#fdba74", fontsize=7.2, ha="center")
+        ax.add_patch(patches.Rectangle((open_l - t, baffle_y), t, (y_div2 + t) - baffle_y, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+        # Lower floating divider (starts at t + H_low on left, connects into vertical drop wall at open_l - t)
+        ax.add_patch(patches.Rectangle((t + H_low, y_div1), max(30.0, (open_l - t) - (t + H_low)), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+        # Upper floating divider (starts at left wall t, leaves H_low gap on right before vertical drop wall)
+        ax.add_patch(patches.Rectangle((t, y_div2), max(30.0, (open_l - t - H_low) - t), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+
+        # Dashed Throat Opening, Downward Exit Mouth & Driver on Left-Center Baffle
+        ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.5, zorder=5)
+        ax.plot([ex_l, ex_r], [t / 2.0, t / 2.0], color="#facc15", ls="--", lw=1.5, zorder=5)
+
+        drv_cx = np.clip(t + drv_x, t + cutout_mm * 0.48, open_l - t - cutout_mm * 0.48)
+        ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 4), cutout_mm, t + 8, lw=1.6, ec="#f97316", fc="#0f172a", zorder=6))
+        ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#ffedd5", fontsize=7.2, ha="center", va="center", fontweight="bold", zorder=7)
+        ax.text(exit_cx, t + H_high * 0.22, f"Down Exit S5\n(W={exit_w/len_scale:.0f}{len_lbl})", color="#fef08a", fontsize=7.0, ha="center", zorder=6)
 
         if show_nodes:
             _draw_nodes(ax, {
-                "S1": (L_ext - t - 16, baffle_y + t + 2.5 * (pass_h + t)), "S2": (drv_cx, baffle_y + t + pass_h * 0.4),
-                "S3": (tap_cx, baffle_y + t + pass_h * 0.5), "J": (tap_cx, t + H_high * 0.65),
-                "S5": (L_ext - 12, t + H_high * 0.5), "S6": (t + 16, t + H_high * 0.5),
-                "S7": (drv_cx, t + H_high * 0.5), "S8": (open_l - 25, t + H_high * 0.5)
+                "S1": (t + 16, baffle_y + t + pass_h * 0.5), "S2": (drv_cx, baffle_y + t + pass_h * 0.45),
+                "S3": ((open_l + open_r) * 0.5, baffle_y + t + pass_h * 0.5), "J": (exit_cx, t + H_high * 0.5),
+                "S5": (exit_cx, 12), "S6": (t + 16, t + H_high * 0.5),
+                "S7": (drv_cx, t + H_high * 0.5), "S8": (ex_l - 25, t + H_high * 0.5)
             })
+
 
     ax.set_xlim(-L_ext * 0.05, L_ext * 1.05)
     ax.set_ylim(-H_ext * 0.12, H_ext * 1.08)

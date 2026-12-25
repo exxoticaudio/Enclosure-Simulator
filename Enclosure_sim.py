@@ -37,7 +37,6 @@ st.markdown("""
             font-size: 0.82rem !important;
             margin-bottom: 0.05rem !important;
         }
-        /* Remove blank vertical gap when label_visibility="collapsed" is used */
         div[data-testid="stNumberInput"] label[aria-hidden="true"],
         div[data-testid="stRadio"] label[aria-hidden="true"] {
             display: none !important;
@@ -50,12 +49,10 @@ st.markdown("""
             padding-top: 0 !important;
             padding-bottom: 0 !important;
         }
-        /* Uniform width for all unit pill buttons */
         div[data-testid="stButtonGroup"] button {
             min-width: 2.35rem !important;
             justify-content: center !important;
         }
-        
         h3, h4 {
             font-size: 1.02rem !important;
             font-weight: 700 !important;
@@ -109,7 +106,6 @@ st.markdown("""
         }
     </style>
 """, unsafe_allow_html=True)
-
 # --- SIDEBAR: UNITS, ENVIRONMENT, DRIVE & ARRAY ---
 st.sidebar.header("1. Global & Drive Settings")
 units = st.sidebar.radio("Enclosure Units", ["Metric (mm, L)", "Imperial (in, ft³)"])
@@ -173,6 +169,7 @@ else:
     st.markdown(f"<div style='text-align: center; font-size: 1.25rem; font-weight: 600; color: #888888;'>{preset}</div>", unsafe_allow_html=True)
 
 st.markdown("<hr style='margin: 0.25rem 0 0.45rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
+
 PRESETS = {
     "Type O End-Firing": {
         "W": 574.0, "L_ext": 1118.0, "H_ext": 782.0, "drv_off": 288.0, "tap_off": 288.0, "exit_sz": 288.0,
@@ -193,10 +190,10 @@ PRESETS = {
         "H_exit": 355.0, "L_J_S5": 185.0, "bends": 2
     },
     "Type A": {
-        "W": 574.0, "L_ext": 970.0, "H_ext": 732.0, "drv_off": 359.0, "tap_off": 210.0, "exit_sz": 133.0,
-        "H_low": 150.0, "L_S1_S2": 524.0, "L_S2_S3": 1435.0, "L_S3_J": 91.0,
-        "H_high": 192.0, "L_S6_S7": 359.0, "L_S7_S8": 368.0, "L_S8_J": 74.0,
-        "H_exit": 159.0, "L_J_S5": 133.0, "bends": 4
+        "W": 342.9, "L_ext": 914.4, "H_ext": 609.6, "drv_off": 280.0, "tap_off": 780.0, "exit_sz": 152.4,
+        "H_low": 100.0, "L_S1_S2": 280.0, "L_S2_S3": 2150.0, "L_S3_J": 110.0,
+        "H_high": 201.6, "L_S6_S7": 280.0, "L_S7_S8": 400.0, "L_S8_J": 76.0,
+        "H_exit": 152.4, "L_J_S5": 118.8, "bends": 3
     }
 }
 
@@ -207,8 +204,28 @@ len_scale = 25.4 if is_imp else 1.0
 vol_scale = 28.3168 if is_imp else 1.0
 len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
+# --- AUTO-SWITCH DEFAULT DRIVER ONLY WHEN ENTERING / LEAVING TYPE A ---
+if st.session_state.get("_last_preset") != preset:
+    prev_p = st.session_state.get("_last_preset")
+    st.session_state["_last_preset"] = preset
+    if preset == "Type A":
+        st.session_state.update({
+            "sd_val": 510.0, "sd_unit_pill": "cm²", "_prev_sd_u": "cm²",
+            "fs_val": 34.2, "qes_val": 0.41, "qms_val": 3.90,
+            "vas_val": 25.86, "vas_unit_pill": "L", "_prev_vas_u": "L",
+            "re_val": 1.9, "xmax_val": 15.0, "xmax_unit_pill": "mm", "_prev_xmax_u": "mm",
+            "bl_val": 15.9, "cutout_val": round(282.0 / (25.4 if st.session_state.get("xmax_unit_pill") == "in" else 1.0), 2)
+        })
+    elif prev_p == "Type A":
+        st.session_state.update({
+            "sd_val": 1225.0, "sd_unit_pill": "cm²", "_prev_sd_u": "cm²",
+            "fs_val": 29.5, "qes_val": 0.21, "qms_val": 14.0,
+            "vas_val": 242.0, "vas_unit_pill": "L", "_prev_vas_u": "L",
+            "re_val": 5.7, "xmax_val": 13.5, "xmax_unit_pill": "mm", "_prev_xmax_u": "mm",
+            "bl_val": 35.7, "cutout_val": round(424.0 / (25.4 if st.session_state.get("xmax_unit_pill") == "in" else 1.0), 2)
+        })
 
-# --- SECTION 1: DRIVER PARAMETERS (AUTO-CONVERTING PILLS & ALIGNED ROWS) ---
+# --- SECTION 1: DRIVER PARAMETERS ---
 st.subheader("Driver Parameters")
 
 def _conv_sd():
@@ -241,25 +258,23 @@ with d1:
     sd_unit = st.pills("Sd Unit", ["cm²", "in²"], default="cm²", key="sd_unit_pill", on_change=_conv_sd, label_visibility="collapsed") or "cm²"
     sd_scale = 6.4516 if sd_unit == "in²" else 1.0
     Qes = st.number_input(
-        "Qes", value=0.21, format="%.3f",
+        "Qes", value=0.21, format="%.3f", key="qes_val",
         help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
     )
 with d2:
-    Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
+    Fs = st.number_input("Fs (Hz)", value=29.5, key="fs_val", help="Free-air resonance frequency")
     st.markdown("<div style='height: 3rem;'></div>", unsafe_allow_html=True)
-    Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
+    Qms = st.number_input("Qms", value=14.0, key="qms_val", help="Mechanical Q factor at Fs")
 with d3:
     Vas_in = st.number_input("Vas", value=242.0, key="vas_val", help="Equivalent compliance volume")
     vas_unit = st.pills("Vas Unit", ["L", "ft³"], default="L", key="vas_unit_pill", on_change=_conv_vas, label_visibility="collapsed") or "L"
     vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
-    Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
+    Re = st.number_input("Re (Ω)", value=5.7, key="re_val", help="DC voice coil resistance")
 with d4:
     Xmax_in = st.number_input("Xmax", value=13.5, key="xmax_val", help="Maximum one-way linear excursion")
     xmax_unit = st.pills("Xmax Unit", ["mm", "in"], default="mm", key="xmax_unit_pill", on_change=_conv_xmax, label_visibility="collapsed") or "mm"
     xmax_scale = 25.4 if xmax_unit == "in" else 1.0
     t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
-
-
 # --- SECTION 2: ENCLOSURE DIMENSIONS & LIVE BLUEPRINT ---
 dim_col, diag_col = st.columns([1.55, 1.25])
 
@@ -287,15 +302,16 @@ with dim_col:
             p_r2_1, p_r2_2, p_r2_3, p_r2_4 = st.columns(4)
             drv_offset_in = p_r2_1.number_input(f"Driver Offset ({len_lbl})", value=round(p_data["drv_off"] / len_scale, 2), help="Distance from inner rear wall (S6) to center of driver")
 
-            if preset == "Type O (Standard)":
+            if preset in ("Type O (Standard)", "Type A"):
                 exit_sz_in = p_r2_2.number_input(
                     f"Exit Width ({len_lbl})",
                     value=round(p_data["exit_sz"] / len_scale, 2),
                     help="Width of the downward-firing shared exit mouth (S5)"
                 )
+                default_off = (p_data["exit_sz"] / 2.0) if preset == "Type O (Standard)" else p_data["tap_off"]
                 tap_off_in = p_r2_3.number_input(
                     f"Exit Offset ({len_lbl})",
-                    value=round(p_data["exit_sz"] / (2.0 * len_scale), 2),
+                    value=round(default_off / len_scale, 2),
                     help="Distance from the inner left wall to the center of the downward exit mouth (S5)"
                 )
                 h_metric_col = p_r2_4
@@ -318,7 +334,7 @@ with dim_col:
 
             bends = p_data["bends"]
             H_high_mm = max(50.0, H_ext_mm - (bends + 2) * t_mm - bends * H_low_mm)
-            H_exit_mm = exit_mm if preset == "Type O (Standard)" else H_high_mm
+            H_exit_mm = exit_mm if preset in ("Type O (Standard)", "Type A") else H_high_mm
             h_metric_col.metric("Derived H_high", f"{H_high_mm / len_scale:.1f} {len_lbl}")
 
             if preset == "Type O End-Firing":
@@ -337,9 +353,7 @@ with dim_col:
                 L_S7_S8_mm = max(50.0, drv_cx_mm - open_r_mm)
                 L_S8_J_mm = max(40.0, H_low_mm)
                 L_J_S5_mm = max(50.0, open_l_mm)
-                
             elif preset == "Type O (Standard)":
-                # Fixed S1/S3 drop at left wall; movable downward exit S5 centered at tap_mm
                 open_r_mm = t_mm + H_low_mm
                 drv_cx_mm = np.clip((L_ext_mm - t_mm) - drv_mm, open_r_mm + t_mm + 80.0, L_ext_mm - t_mm - 80.0)
                 exit_cx_mm = np.clip(t_mm + tap_mm, t_mm + 0.5 * exit_mm, L_ext_mm - t_mm - 0.5 * exit_mm)
@@ -353,6 +367,20 @@ with dim_col:
 
                 L_S6_S7_mm = max(50.0, drv_mm)
                 L_S7_S8_mm = max(50.0, drv_cx_mm - (exit_cx_mm + 0.5 * exit_mm))
+                L_S8_J_mm = max(40.0, 0.5 * exit_mm)
+                L_J_S5_mm = max(40.0, 0.5 * H_high_mm + t_mm)
+            elif preset == "Type A":
+                open_l_mm = L_ext_mm - t_mm - H_low_mm
+                drv_cx_mm = np.clip(t_mm + drv_mm, t_mm + 60.0, open_l_mm - t_mm - 60.0)
+                exit_cx_mm = np.clip(t_mm + tap_mm, t_mm + 0.5 * exit_mm, L_ext_mm - t_mm - 0.5 * exit_mm)
+
+                L_S1_S2_mm = max(40.0, drv_mm)
+                upper_span_mm = max(80.0, (open_l_mm - t_mm) - t_mm - H_low_mm)
+                L_S2_S3_mm = max(100.0, ((open_l_mm - t_mm) - drv_cx_mm) + 2.0 * upper_span_mm + 3.0 * (H_low_mm + t_mm))
+                L_S3_J_mm = max(40.0, 0.5 * H_high_mm + abs((L_ext_mm - t_mm - 0.5 * H_low_mm) - exit_cx_mm))
+
+                L_S6_S7_mm = max(40.0, drv_mm)
+                L_S7_S8_mm = max(40.0, (exit_cx_mm - 0.5 * exit_mm) - drv_cx_mm)
                 L_S8_J_mm = max(40.0, 0.5 * exit_mm)
                 L_J_S5_mm = max(40.0, 0.5 * H_high_mm + t_mm)
             else:
@@ -371,8 +399,7 @@ with dim_col:
             H_high_in, H_exit_in = H_high_mm / len_scale, H_exit_mm / len_scale
             L_S1_S2_in, L_S2_S3_in, L_S3_J_in = L_S1_S2_mm / len_scale, L_S2_S3_mm / len_scale, L_S3_J_mm / len_scale
             L_S6_S7_in, L_S7_S8_in, L_S8_J_in = L_S6_S7_mm / len_scale, L_S7_S8_mm / len_scale, L_S8_J_mm / len_scale
-            L_J_S5_in = L_J_S5_mm / len_scale           
-
+            L_J_S5_in = L_J_S5_mm / len_scale
         else:
             st.markdown("<h4>Low Resonator (Blue Path)</h4>", unsafe_allow_html=True)
             l1, l2, l3, l4 = st.columns(4)
@@ -395,7 +422,6 @@ with dim_col:
             W_in = e3.number_input(f"W — Width ({len_lbl})", value=round(p_data["W"] / len_scale, 2))
             L_ext_in, H_ext_in = p_data["L_ext"] / len_scale, p_data["H_ext"] / len_scale
             drv_offset_in, tap_off_in, exit_sz_in = L_S6_S7_in, L_J_S5_in, H_exit_in
-            
     else:
         show_nodes = False
         st.markdown("<h4>Internal Enclosure Dimensions</h4>", unsafe_allow_html=True)
@@ -440,7 +466,7 @@ with dim_col:
     st.markdown("<div style='margin-top: 0.45rem;'></div>", unsafe_allow_html=True)
     with st.expander("Advanced Driver & Volume Options (Bl, Le, Mms, Displacements)"):
         a1, a2, a3, a4 = st.columns(4)
-        Bl_in = a1.number_input("Bl (T·m, 0=auto)", value=35.7, help="Motor force factor. Leave 0 to auto-calculate from Qes, Re, Fs, and Vas.")
+        Bl_in = a1.number_input("Bl (T·m, 0=auto)", value=35.7, key="bl_val", help="Motor force factor. Leave 0 to auto-calculate from Qes, Re, Fs, and Vas.")
         Mms_g = a1.number_input("Mms (g, 0=auto)", value=0.0, step=1.0, help="Moving mass (g). Enter manually if Qes is unavailable, or leave 0 to derive from Fs & Vas.")
         Le_mh = a2.number_input("Le @ 1kHz (mH, 0=omit)", value=1.461, help="Voice coil inductance.")
         lossy_le_override = a2.selectbox(
@@ -448,7 +474,7 @@ with dim_col:
             ["Auto (Le > ⅔ Re)", "Force On", "Force Off"],
             help="Semi-inductive voice coil damping model. Auto enables when Le > (2/3) * Re."
         )
-        cutout_in = a3.number_input(f"Cutout Dia ({xmax_unit}, 0=auto)", value=round(424.0 / xmax_scale, 2), help="Baffle cutout diameter (auto-estimated from Sd if 0)")
+        cutout_in = a3.number_input(f"Cutout Dia ({xmax_unit}, 0=auto)", value=round(424.0 / xmax_scale, 2), key="cutout_val", help="Baffle cutout diameter (auto-estimated from Sd if 0)")
         v_cone_in = a3.number_input(f"V_cone ({vas_unit}, 0=auto)", value=0.0, step=0.1, help="Cone cavity volume added to low resonator (auto-estimated from Sd if 0)")
         v_disp_in = a4.number_input(f"V_disp ({vas_unit}, 0=auto)", value=0.0, step=0.1, help="Motor/basket volume subtracted from high resonator (auto-estimated from Sd if 0)")
 
@@ -472,7 +498,6 @@ with diag_col:
             drivers_per_cab, W_in, H_box_in, D_box_in, t_box_in, len_lbl, fill_pct
         )
         st.pyplot(bp_fig)
-        
 # --- CONVERT INPUTS TO SI UNITS & AUTO-DERIVE MISSING SPECS ---
 rho, c = 1.204, 343.0
 Sd_single = (Sd_in * sd_scale) * 1e-4
@@ -488,7 +513,6 @@ Sd = Sd_single * drivers_per_cab
 Vas = Vas_single * drivers_per_cab
 v_cone = v_cone_single * drivers_per_cab
 v_disp = v_disp_single * drivers_per_cab
-
 W = (W_in * len_scale) * 1e-3
 
 Cms_single = Vas_single / (rho * c**2 * Sd_single**2)
@@ -512,12 +536,8 @@ if Mms_g > 0 and Qes > 0 and Bl_in > 0:
             f"The solver is using your entered Mms ({Mms_g:.1f} g) and Bl ({Bl_single:.1f} T·m)."
         )
 
-Cms = Cms_single / drivers_per_cab
-Mms = Mms_single * drivers_per_cab
-Rms = Rms_single * drivers_per_cab
-Bl = Bl_single * drivers_per_cab
-Re_cab = Re * drivers_per_cab
-Le_cab = Le * drivers_per_cab
+Cms, Mms, Rms = Cms_single / drivers_per_cab, Mms_single * drivers_per_cab, Rms_single * drivers_per_cab
+Bl, Re_cab, Le_cab = Bl_single * drivers_per_cab, Re * drivers_per_cab, Le * drivers_per_cab
 
 if lossy_le_override == "Force On":
     lossy_le_active = (Le_mh > 0)
@@ -531,12 +551,10 @@ if drive_mode.startswith("1 Watt"):
 elif drive_mode.startswith("2.83"):
     V_CAB = 2.83
 elif drive_mode == "Custom Wattage & Load":
-    watts_per_cab = watts_in / num_cabs
-    V_CAB = np.sqrt(watts_per_cab * Re_cab)
+    V_CAB = np.sqrt((watts_in / num_cabs) * Re_cab)
 else:
     V_CAB = custom_v
 
-# --- BOUNDARY & ENVIRONMENT LOADING FACTORS ---
 if env_mode == "Outdoor / Open Ground":
     env_mult, cabin_gain = 1.0, False
 elif env_mode == "Large Indoor / Wall-Loaded":
@@ -546,101 +564,60 @@ elif env_mode == "Home Theater / Corner-Loaded":
 else:
     env_mult, cabin_gain = 4.0, True
 
-# --- PREPARE TOPOLOGY GEOMETRY ---
 if is_paraflex:
-    H_low = (H_low_in * len_scale) * 1e-3
-    H_high = (H_high_in * len_scale) * 1e-3
-    H_exit = (H_exit_in * len_scale) * 1e-3
-    L_S1_S2 = (L_S1_S2_in * len_scale) * 1e-3
-    L_S2_S3 = (L_S2_S3_in * len_scale) * 1e-3
-    L_S3_J = (L_S3_J_in * len_scale) * 1e-3
-    L_S6_S7 = (L_S6_S7_in * len_scale) * 1e-3
-    L_S7_S8 = (L_S7_S8_in * len_scale) * 1e-3
-    L_S8_J = (L_S8_J_in * len_scale) * 1e-3
+    H_low, H_high, H_exit = (H_low_in * len_scale) * 1e-3, (H_high_in * len_scale) * 1e-3, (H_exit_in * len_scale) * 1e-3
+    L_S1_S2, L_S2_S3, L_S3_J = (L_S1_S2_in * len_scale) * 1e-3, (L_S2_S3_in * len_scale) * 1e-3, (L_S3_J_in * len_scale) * 1e-3
+    L_S6_S7, L_S7_S8, L_S8_J = (L_S6_S7_in * len_scale) * 1e-3, (L_S7_S8_in * len_scale) * 1e-3, (L_S8_J_in * len_scale) * 1e-3
     L_J_S5 = (L_J_S5_in * len_scale) * 1e-3
 else:
-    H_box = (H_box_in * len_scale) * 1e-3
-    D_box = (D_box_in * len_scale) * 1e-3
+    H_box, D_box = (H_box_in * len_scale) * 1e-3, (D_box_in * len_scale) * 1e-3
     V_gross = W * H_box * D_box
     if preset == "Bass Reflex (Ported)":
         p_len_m = (p_len_in * len_scale) * 1e-3
         if "Slot" in port_style:
             pw_m = W if "3 Shared" in port_style else (p_w_in * len_scale) * 1e-3
             ph_m = (p_h_in * len_scale) * 1e-3
-            A_port_total = pw_m * ph_m
-            A_port_single = A_port_total
-            V_port_disp = A_port_total * p_len_m
+            A_port_single = pw_m * ph_m
+            A_port_total = A_port_single
         else:
             pd_m = (p_dia_in * len_scale) * 1e-3
             A_port_single = np.pi * (pd_m / 2.0)**2
             A_port_total = A_port_single * num_ports
-            V_port_disp = A_port_total * p_len_m
-
-        k_map = {
-            "Round Port (Unflanged)": 0.732,
-            "Aero-Port (Flared Both Ends)": 0.850,
-            "Slot Vent (No Shared Walls)": 0.732,
-            "Slot Vent (1 Shared Wall)": 0.850,
-            "Slot Vent (3 Shared Walls)": 1.150
-        }
-        k_end = k_map.get(port_style, 0.732)
-        d_eq = 2.0 * np.sqrt(A_port_single / np.pi)
-        L_port_eff = p_len_m + k_end * d_eq
+        V_port_disp = A_port_total * p_len_m
+        k_end = {"Round Port (Unflanged)": 0.732, "Aero-Port (Flared Both Ends)": 0.850, "Slot Vent (No Shared Walls)": 0.732, "Slot Vent (1 Shared Wall)": 0.850, "Slot Vent (3 Shared Walls)": 1.150}.get(port_style, 0.732)
+        L_port_eff = p_len_m + k_end * (2.0 * np.sqrt(A_port_single / np.pi))
     else:
         A_port_total, L_port_eff, V_port_disp = 0.0, 0.0, 0.0
-
     V_net = max(0.002, (V_gross - v_disp - V_port_disp) * (1.0 + 0.15 * (fill_pct / 100.0)))
     Cab_box = V_net / (rho * c**2)
 
-# --- SOLVER ---
 loss = 0.008
-
 def simulate_freq(f):
     w = 2 * np.pi * f
     Z0 = rho * c
-
     if is_paraflex:
         k = w / c * (1 + loss * (1 - 1j))
         A_low, A_high, A_exit = H_low * W, H_high * W, H_exit * W
         nodes, ducts = {}, []
         def n(name): return nodes.setdefault(name, len(nodes))
         def duct(a, b, L, A): ducts.append((n(a), n(b), max(L, 0.005), max(A, 1e-4)))
-
-        duct("S1", "S2", L_S1_S2, A_low)
-        duct("S2", "S3", L_S2_S3, A_low)
-        duct("S3", "J", L_S3_J, A_low)
-        duct("J", "S5", L_J_S5, A_exit)
-
+        duct("S1", "S2", L_S1_S2, A_low); duct("S2", "S3", L_S2_S3, A_low); duct("S3", "J", L_S3_J, A_low); duct("J", "S5", L_J_S5, A_exit)
         h = min(cutout_m / 2.0, L_S6_S7 * 0.9, L_S7_S8 * 0.9)
         Ar = max(A_high - v_disp / (2 * h), A_high * 0.25)
-        duct("S6", "a", L_S6_S7 - h, A_high)
-        duct("a", "S7", h, Ar)
-        duct("S7", "b", h, Ar)
-        duct("b", "S8", L_S7_S8 - h, A_high)
-        duct("S8", "J", L_S8_J, A_high)
-
+        duct("S6", "a", L_S6_S7 - h, A_high); duct("a", "S7", h, Ar); duct("S7", "b", h, Ar); duct("b", "S8", L_S7_S8 - h, A_high); duct("S8", "J", L_S8_J, A_high)
         N = len(nodes)
         Y = np.zeros((N, N), dtype=complex)
         for a, b, L, A in ducts:
-            g = 1j * k
-            Zc = Z0 / A
-            y11 = 1.0 / (Zc * np.tanh(g * L))
-            y12 = -1.0 / (Zc * np.sinh(g * L))
+            g = 1j * k; Zc = Z0 / A
+            y11, y12 = 1.0 / (Zc * np.tanh(g * L)), -1.0 / (Zc * np.sinh(g * L))
             Y[a, a] += y11; Y[b, b] += y11; Y[a, b] += y12; Y[b, a] += y12
-
         Y[nodes["S2"], nodes["S2"]] += 1j * w * v_cone / (rho * c**2)
         A_total_mouth = A_exit * num_cabs
-        rad_a = np.sqrt(A_total_mouth / np.pi)
-        x = 2 * w / c * rad_a
-        Zr_total = (Z0 / A_total_mouth * ((1 - 2 * j1(x) / x) + 1j * 2 * struve(1, x) / x)) * env_mult
-        Zr_cab = Zr_total * num_cabs
-        m = nodes["S5"]
-        Y[m, m] += 1.0 / Zr_cab
-
-        src = np.zeros(N, dtype=complex)
-        src[nodes["S2"]] = 1.0; src[nodes["S7"]] = -1.0
+        x = 2 * w / c * np.sqrt(A_total_mouth / np.pi)
+        Zr_cab = (Z0 / A_total_mouth * ((1 - 2 * j1(x) / x) + 1j * 2 * struve(1, x) / x)) * env_mult * num_cabs
+        m = nodes["S5"]; Y[m, m] += 1.0 / Zr_cab
+        src = np.zeros(N, dtype=complex); src[nodes["S2"]] = 1.0; src[nodes["S7"]] = -1.0
         p = np.linalg.solve(Y, src)
-
         Za = p[nodes["S2"]] - p[nodes["S7"]]
         Zm = Rms + 1j * w * Mms + 1.0 / (1j * w * Cms) + Sd**2 * Za
         Ze = (Re_cab + 0j) if Le_cab <= 0 else (Re_cab + Le_cab * ((2*np.pi*1000.0)**0.3) * ((1j*w)**0.7) if lossy_le_active else Re_cab + 1j*w*Le_cab)
@@ -650,35 +627,25 @@ def simulate_freq(f):
     else:
         Zab = 1.0 / (1j * w * Cab_box)
         if preset == "Bass Reflex (Ported)":
-            Map = rho * L_port_eff / A_port_total
-            Rap = (rho * w * L_port_eff / A_port_total) * 0.03
-            Zap = Rap + 1j * w * Map
+            Zap = (rho * w * L_port_eff / A_port_total) * 0.03 + 1j * w * (rho * L_port_eff / A_port_total)
             Za = (Zab * Zap) / (Zab + Zap)
         else:
             Za = Zab
-
         Zm = Rms + 1j * w * Mms + 1.0 / (1j * w * Cms) + Sd**2 * Za
         Ze = (Re_cab + 0j) if Le_cab <= 0 else (Re_cab + Le_cab * ((2*np.pi*1000.0)**0.3) * ((1j*w)**0.7) if lossy_le_active else Re_cab + 1j*w*Le_cab)
         Zin = Ze + Bl**2 / Zm
         v = Bl * (V_CAB / Zin) / Zm
         U_d = v * Sd
-        if preset == "Bass Reflex (Ported)":
-            U_p = -U_d * (Zab / (Zab + Zap))
-            U_rad_total = (U_d + U_p) * num_cabs
-        else:
-            U_rad_total = U_d * num_cabs
-
+        U_rad_total = ((U_d - U_d * (Zab / (Zab + Zap))) if preset == "Bass Reflex (Ported)" else U_d) * num_cabs
     spl = 20 * np.log10(max(env_mult * rho * f * abs(U_rad_total) / 20e-6, 1e-12))
     if cabin_gain and f < 55.0:
         spl += 12.0 * np.log2(55.0 / f)
-    xpk = np.sqrt(2) * abs(v) / w * 1000.0
-    return spl, abs(Zin) / num_cabs, np.angle(Zin, deg=True), xpk
+    return spl, abs(Zin) / num_cabs, np.angle(Zin, deg=True), np.sqrt(2) * abs(v) / w * 1000.0
 
 freqs = np.arange(15.0, 200.1, 0.25)
 res = np.array([simulate_freq(f) for f in freqs])
 spl, z_mag, z_ph, x_pk = res[:, 0], res[:, 1], res[:, 2], res[:, 3]
 
-# --- KEY METRICS ---
 z_mins = np.where((z_mag[1:-1] < z_mag[:-2]) & (z_mag[1:-1] <= z_mag[2:]))[0] + 1
 z_maxs = np.where((z_mag[1:-1] > z_mag[:-2]) & (z_mag[1:-1] >= z_mag[2:]))[0] + 1
 v_limit = V_CAB * Xmax_mm / np.maximum(x_pk, 1e-6)
@@ -700,16 +667,12 @@ else:
 m4.metric("Xmax Voltage Limit", f"{min_v_lim:.1f} V @ {min_v_freq:.1f} Hz")
 m5.metric("Lossy Le Mode", "Active" if lossy_le_active else ("Standard" if Le_mh > 0 else "Omitted"))
 
-# --- DARK-THEME AUTO-SCALING PLOTS WITH FINE GRID LINES ---
 y_top = max(125.0, float(np.ceil((np.max(spl) + 8.0) / 5.0) * 5.0))
 y_bot = y_top - 60.0
-
 fig, ax = plt.subplots(3, 1, figsize=(10, 9), sharex=True, facecolor="#0e1117")
 for a in ax:
-    a.set_facecolor("#161b22")
-    a.tick_params(colors="#d0d7de", which="both")
-    a.yaxis.label.set_color("#e6edf3")
-    a.xaxis.label.set_color("#e6edf3")
+    a.set_facecolor("#161b22"); a.tick_params(colors="#d0d7de", which="both")
+    a.yaxis.label.set_color("#e6edf3"); a.xaxis.label.set_color("#e6edf3")
     for spine in a.spines.values():
         spine.set_color("#30363d")
 
@@ -717,8 +680,7 @@ ax[0].semilogx(freqs, spl, color="#38bdf8", lw=2.3)
 ax[0].set_ylabel(f"SPL (dB @ 1m, {num_cabs}× Cab)")
 ax[0].set_ylim(y_bot, y_top)
 ax[0].set_yticks(np.arange(y_bot, y_top + 1, 5))
-ax[0].set_yticks(np.arange(
-y_bot, y_top + 1, 2.5), minor=True)
+ax[0].set_yticks(np.arange(y_bot, y_top + 1, 2.5), minor=True)
 ax[1].semilogx(freqs, z_mag, color="#f87171", lw=2.1)
 ax[1].set_ylabel("System Impedance (Ω)")
 ax[2].semilogx(freqs, x_pk, color="#4ade80", lw=2.1)
@@ -738,7 +700,6 @@ ax[2].set_xlim(15, 200)
 plt.tight_layout()
 st.pyplot(fig)
 
-#--- EXPORT CSV ---
-
+# --- EXPORT CSV ---
 df = pd.DataFrame({"Hz": freqs, "SPL_dB": spl, "Z_ohm": z_mag, "Z_phase_deg": z_ph, "X_mm_peak": x_pk})
 st.download_button("Download Simulation CSV", df.to_csv(index=False), file_name=f"{preset.replace(' ', '_')}_sim.csv", mime="text/csv")
