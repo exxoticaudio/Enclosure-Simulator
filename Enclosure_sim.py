@@ -203,13 +203,13 @@ vol_scale = 28.3168 if is_imp else 1.0
 len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
 
-# --- SECTION 1: DRIVER PARAMETERS (PIXEL-ALIGNED ROWS + ? TOOLTIPS) ---
+# --- SECTION 1: DRIVER PARAMETERS (PIXEL-ALIGNED ROWS + HOVER TOOLTIPS) ---
 st.subheader("Driver Parameters")
 d1, d2, d3, d4 = st.columns(4)
 with d1:
-    c1_l, c1_r = st.columns([0.38, 1.62])
-    c1_l.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Sd</div>", unsafe_allow_html=True)
-    sd_unit = c1_r.radio("Sd", ["cm²", "in²"], horizontal=True, label_visibility="collapsed", help="Effective piston radiating area of one driver")
+    c1_l, c1_r = st.columns([0.45, 1.55])
+    c1_l.markdown("<div title='Effective piston radiating area of one driver' style='font-size:0.82rem; line-height:1.35rem; cursor:help;'>Sd ⓘ</div>", unsafe_allow_html=True)
+    sd_unit = c1_r.radio("Sd", ["cm²", "in²"], horizontal=True, label_visibility="collapsed")
     sd_scale = 6.4516 if sd_unit == "in²" else 1.0
     Sd_in = st.number_input("Sd Value", value=1225.0, label_visibility="collapsed")
     Qes = st.number_input(
@@ -217,21 +217,19 @@ with d1:
         help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
     )
 with d2:
-    st.markdown("<div style='height: 0.42rem;'></div>", unsafe_allow_html=True)
     Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
-
 with d3:
-    c3_l, c3_r = st.columns([0.48, 1.52])
-    c3_l.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Vas</div>", unsafe_allow_html=True)
-    vas_unit = c3_r.radio("Vas", ["L", "ft³"], horizontal=True, label_visibility="collapsed", help="Equivalent compliance volume")
+    c3_l, c3_r = st.columns([0.55, 1.45])
+    c3_l.markdown("<div title='Equivalent compliance volume' style='font-size:0.82rem; line-height:1.35rem; cursor:help;'>Vas ⓘ</div>", unsafe_allow_html=True)
+    vas_unit = c3_r.radio("Vas", ["L", "ft³"], horizontal=True, label_visibility="collapsed")
     vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
     Vas_in = st.number_input("Vas Value", value=242.0, label_visibility="collapsed")
     Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
 with d4:
-    c4_l, c4_r = st.columns([0.58, 1.42])
-    c4_l.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Xmax</div>", unsafe_allow_html=True)
-    xmax_unit = c4_r.radio("Xmax", ["mm", "in"], horizontal=True, label_visibility="collapsed", help="Maximum one-way linear excursion")
+    c4_l, c4_r = st.columns([0.65, 1.35])
+    c4_l.markdown("<div title='Maximum one-way linear excursion' style='font-size:0.82rem; line-height:1.35rem; cursor:help;'>Xmax ⓘ</div>", unsafe_allow_html=True)
+    xmax_unit = c4_r.radio("Xmax", ["mm", "in"], horizontal=True, label_visibility="collapsed")
     xmax_scale = 25.4 if xmax_unit == "in" else 1.0
     Xmax_in = st.number_input("Xmax Value", value=13.5, label_visibility="collapsed")
     t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
@@ -420,6 +418,7 @@ with diag_col:
             drivers_per_cab, W_in, H_box_in, D_box_in, t_box_in, len_lbl, fill_pct
         )
         st.pyplot(bp_fig)
+        
 # --- CONVERT INPUTS TO SI UNITS & AUTO-DERIVE MISSING SPECS ---
 rho, c = 1.204, 343.0
 Sd_single = (Sd_in * sd_scale) * 1e-4
