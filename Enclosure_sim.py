@@ -284,7 +284,7 @@ with dim_col:
             H_low_in = p_r1_4.number_input(f"H_low Duct ({len_lbl})", value=round(p_data["H_low"] / len_scale, 2), help="Duct height (and throat width) of the low-tuned blue resonator")
 
             st.markdown("<h4>Driver Offset & LTR Tap Position</h4>", unsafe_allow_html=True)
-            p_r2_1, p_r2_2, p_r2_3, _ = st.columns(4)
+            p_r2_1, p_r2_2, p_r2_3, p_r2_4 = st.columns(4)
             drv_offset_in = p_r2_1.number_input(f"Driver Offset ({len_lbl})", value=round(p_data["drv_off"] / len_scale, 2), help="Distance from inner rear wall (S6) to center of driver")
 
             if preset == "Type O (Standard)":

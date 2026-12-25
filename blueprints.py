@@ -133,7 +133,7 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
                 "S7": (drv_cx, t + H_high * 0.5), "S8": (open_r + 18, t + H_high * 0.5)
             })
 
-        elif preset == "Type O (Standard)":
+    elif preset == "Type O (Standard)":
         # Exit S5 & H_low drop chute are on the LEFT; Driver & Rear Wall S6 are on the RIGHT
         baffle_y = t + H_high
         y_low1 = baffle_y + t
