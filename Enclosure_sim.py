@@ -90,6 +90,7 @@ st.markdown("""
             }
         }
     </style>
+""", unsafe_allow_html=True)
     
 """, unsafe_allow_html=True)
 
@@ -457,34 +458,50 @@ m1, m2, m3, m4, m5 = st.columns(5)
 m1.metric("Per-Cab Drive", f"{V_CAB:.2f} Vrms")
 m2.metric("Low Tuning (Fb1)", f"{fb1:.1f} Hz")
 m3.metric("High Tuning (Fb2)", f"{fb2:.1f} Hz")
-m4.metric("Xmax Limit / Cab", f"{min_v_lim:.1f} V @ {min_v_freq:.1f} Hz")
-m5.metric("Lossy Le Mode", "Active (Le > ⅔Re)" if lossy_le_active else ("Standard" if Le_mh > 0 else "Omitted"))
+m4.metric("Xmax Voltage Limit", f"{min_v_lim:.1f} V @ {min_v_freq:.1f} Hz")
+m5.metric("Lossy Le Mode", "Active" if lossy_le_active else ("Standard" if Le_mh > 0 else "Omitted"))
 
-# --- AUTO-SCALING PLOTS ---
+# --- DARK-THEME AUTO-SCALING PLOTS WITH FINE GRID LINES ---
 y_top = max(125.0, float(np.ceil((np.max(spl) + 8.0) / 5.0) * 5.0))
 y_bot = y_top - 60.0
 
-fig, ax = plt.subplots(3, 1, figsize=(10, 9), sharex=True)
-ax[0].semilogx(freqs, spl, color="#1f77b4", lw=2)
+fig, ax = plt.subplots(3, 1, figsize=(10, 9), sharex=True, facecolor="#0e1117")
+for a in ax:
+    a.set_facecolor("#161b22")
+    a.tick_params(colors="#d0d7de", which="both")
+    a.yaxis.label.set_color("#e6edf3")
+    a.xaxis.label.set_color("#e6edf3")
+    for spine in a.spines.values():
+        spine.set_color("#30363d")
+
+ax[0].semilogx(freqs, spl, color="#38bdf8", lw=2.3)
 ax[0].set_ylabel(f"SPL (dB @ 1m, {num_cabs}× Cab)")
 ax[0].set_ylim(y_bot, y_top)
+ax[0].set_yticks(np.arange(y_bot, y_top + 1, 5))
+ax[0].set_yticks(np.arange(y_bot, y_top + 1, 2.5), minor=True)
 
-ax[1].semilogx(freqs, z_mag, color="#d62728", lw=2)
+ax[1].semilogx(freqs, z_mag, color="#f87171", lw=2.1)
 ax[1].set_ylabel("System Impedance (Ω)")
 
-ax[2].semilogx(freqs, x_pk, color="#2ca02c", lw=2)
-ax[2].axhline(Xmax_mm, color="#ff7f0e", ls="--", lw=1.2, label=f"Xmax ({Xmax_mm:.1f} mm)")
-ax[2].legend(loc="upper right")
+ax[2].semilogx(freqs, x_pk, color="#4ade80", lw=2.1)
+ax[2].axhline(Xmax_mm, color="#fb923c", ls="--", lw=1.3, label=f"Xmax ({Xmax_mm:.1f} mm)")
+leg = ax[2].legend(loc="upper right", facecolor="#161b22", edgecolor="#30363d")
+for text in leg.get_texts():
+    text.set_color("#e6edf3")
 ax[2].set_ylabel("Cone Excursion (mm peak)")
 ax[2].set_xlabel("Frequency (Hz)")
 
 for a in ax:
-    a.grid(True, which="both", alpha=0.3)
+    a.minorticks_on()
+    a.grid(True, which="major", color="#8b949e", linestyle="-", linewidth=0.6, alpha=0.35)
+    a.grid(True, which="minor", color="#8b949e", linestyle=":", linewidth=0.45, alpha=0.20)
+
 ax[2].set_xticks([15, 20, 30, 40, 50, 60, 80, 100, 150, 200])
 ax[2].set_xticklabels([15, 20, 30, 40, 50, 60, 80, 100, 150, 200])
 ax[2].set_xlim(15, 200)
 plt.tight_layout()
 st.pyplot(fig)
+
 
 # --- EXPORT CSV ---
 df = pd.DataFrame({"Hz": freqs, "SPL_dB": spl, "Z_ohm": z_mag, "Z_phase_deg": z_ph, "X_mm_peak": x_pk})
