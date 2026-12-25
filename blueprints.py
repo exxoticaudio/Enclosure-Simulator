@@ -93,18 +93,18 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         mid_y = y_low1 + H_low
         y_low2 = mid_y + t
 
-        # Blue U-shaped low-tuned resonator cavity bounded on the right by the vertical wall at open_r
-        ax.add_patch(patches.Rectangle((t, y_low1), open_r - t, (H_ext - t) - y_low1, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
+        # Borderless blue cavity fill bounded on the right by the vertical wall at open_r
+        ax.add_patch(patches.Rectangle((t, y_low1), open_r - t, (H_ext - t) - y_low1, lw=0, fc="#0c4a6e", alpha=0.55))
 
         # Horizontal baffle (left of throat + right lip to mouth)
         ax.add_patch(patches.Rectangle((t, baffle_y), open_l - t, t, lw=1.0, ec="#94a3b8", fc="#334155", zorder=3))
         if open_r < L_ext - t:
             ax.add_patch(patches.Rectangle((open_r, baffle_y), (L_ext - t) - open_r, t, lw=1.0, ec="#94a3b8", fc="#334155", zorder=3))
 
-        # Middle horizontal divider stops at open_l so the upper leg turns down into the H_low chute
+        # Middle horizontal divider (H_low gap on left turnaround + H_low gap on right drop chute)
         ax.add_patch(patches.Rectangle((t + H_low, mid_y), max(20.0, open_l - (t + H_low)), t, lw=1.0, ec="#94a3b8", fc="#334155", zorder=3))
 
-        # Full-height vertical wall at open_r from baffle_y all the way up to top ceiling (H_ext - t)
+        # Full-height vertical wall at open_r from baffle_y up to top inner ceiling (H_ext - t)
         ax.add_patch(patches.Rectangle((open_r, baffle_y), t, (H_ext - t) - baffle_y, lw=1.0, ec="#94a3b8", fc="#334155", zorder=3))
 
         ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.4, zorder=4)
@@ -112,7 +112,6 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
         ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 3), cutout_mm, t + 6, lw=1.5, ec="#38bdf8", fc="#0f172a", zorder=5))
         ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.2, ha="center", va="center", fontweight="bold", zorder=6)
         ax.text(L_ext - tap_off / 2.0, t + H_high * 0.22, f"Exit E1 ({tap_off/len_scale:.1f}{len_lbl})", color="#fdba74", fontsize=7.2, ha="center")
-
 
         if show_nodes:
             _draw_nodes(ax, {
