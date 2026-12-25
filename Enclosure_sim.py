@@ -10,7 +10,6 @@ st.set_page_config(page_title="Enclosure Simulator", layout="wide")
 
 # --- CLEAN COMPACT STYLING ---
 st.markdown("""
-   st.markdown("""
     <style>
         .block-container {
             padding-top: 3.4rem;
@@ -50,9 +49,7 @@ st.markdown("""
             border-radius: 6px;
             padding: 0.35rem 0.2rem;
         }
-        div[data-testid="stMetricLabel"] {
-            justify-content: center;
-        }
+        div[data-testid="stMetricLabel"],
         div[data-testid="stMetricValue"] {
             justify-content: center;
         }
@@ -90,8 +87,6 @@ st.markdown("""
             }
         }
     </style>
-""", unsafe_allow_html=True)
-    
 """, unsafe_allow_html=True)
 
 # --- SIDEBAR: UNITS, ENVIRONMENT, DRIVE & ARRAY ---
@@ -137,7 +132,7 @@ preset = st.sidebar.selectbox(
 num_cabs = st.sidebar.number_input("Number of Enclosures (Coupled)", min_value=1, max_value=32, value=1, step=1)
 drivers_per_cab = st.sidebar.number_input("Drivers per Enclosure", min_value=1, max_value=4, value=1, step=1)
 
-# --- TOP HEADER: LOGO LEFT OF LARGER TITLE & SUBHEADER ---
+# --- TOP HEADER: RESPONSIVE LOGO & TITLES ---
 logo_file = "Enclosure Simulator Logo.png"
 if os.path.exists(logo_file):
     with open(logo_file, "rb") as f:
@@ -159,6 +154,7 @@ else:
     st.markdown(f"<div style='text-align: center; font-size: 1.25rem; font-weight: 600; color: #888888;'>{preset}</div>", unsafe_allow_html=True)
 
 st.markdown("<hr style='margin: 0.25rem 0 0.45rem 0; border-color: rgba(128,128,128,0.25);'>", unsafe_allow_html=True)
+
 PRESETS = {
     "Type O End-Firing": {
         "W": 574.0, "H_low": 180.0, "L_S1_S2": 458.0, "L_S2_S3": 1544.0, "L_S3_J": 184.0,
@@ -268,21 +264,6 @@ with diag_col:
             "• **Exit:** `H_exit`, `E1`"
         )
 
-
-with diag_col:
-    st.subheader("Topology Reference (Side View)")
-    diag_file = p_data["img"]
-    if diag_file and os.path.exists(diag_file):
-        st.image(diag_file, use_container_width=True)
-    else:
-        st.info(
-            f"**{preset} Side View**\n\n"
-            f"Upload `{diag_file or 'diagram_custom.png'}` to GitHub to display the reference drawing here.\n\n"
-            "• **Low:** `H_low`, `L1`, `L2`, `L3`\n"
-            "• **High:** `H_high`, `H1`, `H2`, `H3`\n"
-            "• **Exit:** `H_exit`, `E1`"
-        )
-        
 # --- CONVERT INPUTS TO SI UNITS & AUTO-DERIVE MISSING SPECS ---
 rho, c = 1.204, 343.0
 Sd_single = (Sd_in * area_scale) * 1e-4
@@ -349,7 +330,6 @@ else:
     V_CAB = custom_v
 
 # --- BOUNDARY & ENVIRONMENT LOADING FACTORS ---
-# env_mult: acoustic pressure multiplier relative to 2pi half-space (1x = 2pi, 2x = 1pi, 4x = 0.5pi)
 if env_mode == "Outdoor / Open Ground":
     env_mult = 1.0
     cabin_gain = False
@@ -359,7 +339,7 @@ elif env_mode == "Large Indoor / Wall-Loaded":
 elif env_mode == "Home Theater / Corner-Loaded":
     env_mult = 4.0
     cabin_gain = False
-else:  # Car Audio / Small Cabin
+else:
     env_mult = 4.0
     cabin_gain = True
 
@@ -501,7 +481,6 @@ ax[2].set_xticklabels([15, 20, 30, 40, 50, 60, 80, 100, 150, 200])
 ax[2].set_xlim(15, 200)
 plt.tight_layout()
 st.pyplot(fig)
-
 
 # --- EXPORT CSV ---
 df = pd.DataFrame({"Hz": freqs, "SPL_dB": spl, "Z_ohm": z_mag, "Z_phase_deg": z_ph, "X_mm_peak": x_pk})
