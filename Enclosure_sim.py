@@ -37,6 +37,20 @@ st.markdown("""
             font-size: 0.82rem !important;
             margin-bottom: 0.05rem !important;
         }
+/* Remove blank vertical gap when label_visibility="collapsed" is used */
+        div[data-testid="stNumberInput"] label[aria-hidden="true"],
+        div[data-testid="stRadio"] label[aria-hidden="true"] {
+            display: none !important;
+            height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        div[data-testid="stRadio"] > div {
+            min-height: 1.35rem !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+        }
+
         h3, h4 {
             font-size: 1.02rem !important;
             font-weight: 700 !important;
@@ -189,12 +203,12 @@ vol_scale = 28.3168 if is_imp else 1.0
 len_lbl = "in" if is_imp else "mm"
 vol_lbl = "ft³" if is_imp else "L"
 
-# --- SECTION 1: DRIVER PARAMETERS (SINGLE-LINE LABEL + RADIO + ? TOOLTIPS) ---
+# --- SECTION 1: DRIVER PARAMETERS (PIXEL-ALIGNED ROWS + ? TOOLTIPS) ---
 st.subheader("Driver Parameters")
 d1, d2, d3, d4 = st.columns(4)
 with d1:
     c1_l, c1_r = st.columns([0.38, 1.62])
-    c1_l.markdown("<div style='font-size:0.82rem; padding-top:0.15rem;'>Sd</div>", unsafe_allow_html=True)
+    c1_l.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Sd</div>", unsafe_allow_html=True)
     sd_unit = c1_r.radio("Sd", ["cm²", "in²"], horizontal=True, label_visibility="collapsed", help="Effective piston radiating area of one driver")
     sd_scale = 6.4516 if sd_unit == "in²" else 1.0
     Sd_in = st.number_input("Sd Value", value=1225.0, label_visibility="collapsed")
@@ -203,23 +217,23 @@ with d1:
         help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
     )
 with d2:
-    Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
+    st.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Fs (Hz)</div>", unsafe_allow_html=True)
+    Fs = st.number_input("Fs Value", value=29.5, label_visibility="collapsed", help="Free-air resonance frequency")
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
 with d3:
     c3_l, c3_r = st.columns([0.48, 1.52])
-    c3_l.markdown("<div style='font-size:0.82rem; padding-top:0.15rem;'>Vas</div>", unsafe_allow_html=True)
+    c3_l.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Vas</div>", unsafe_allow_html=True)
     vas_unit = c3_r.radio("Vas", ["L", "ft³"], horizontal=True, label_visibility="collapsed", help="Equivalent compliance volume")
     vas_scale = 28.3168 if vas_unit == "ft³" else 1.0
     Vas_in = st.number_input("Vas Value", value=242.0, label_visibility="collapsed")
     Re = st.number_input("Re (Ω)", value=5.7, help="DC voice coil resistance")
 with d4:
     c4_l, c4_r = st.columns([0.58, 1.42])
-    c4_l.markdown("<div style='font-size:0.82rem; padding-top:0.15rem;'>Xmax</div>", unsafe_allow_html=True)
+    c4_l.markdown("<div style='font-size:0.82rem; line-height:1.35rem;'>Xmax</div>", unsafe_allow_html=True)
     xmax_unit = c4_r.radio("Xmax", ["mm", "in"], horizontal=True, label_visibility="collapsed", help="Maximum one-way linear excursion")
     xmax_scale = 25.4 if xmax_unit == "in" else 1.0
     Xmax_in = st.number_input("Xmax Value", value=13.5, label_visibility="collapsed")
     t_box_in = st.number_input(f"Panel Thickness ({len_lbl})", value=round(18.0 / len_scale, 2), help="Cabinet wall thickness (updates with Enclosure Units)")
-
 
 
 # --- SECTION 2: ENCLOSURE DIMENSIONS & LIVE BLUEPRINT ---
