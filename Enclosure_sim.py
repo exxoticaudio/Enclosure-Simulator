@@ -73,26 +73,32 @@ st.markdown("""
             align-items: center !important;
             margin-bottom: 0 !important;
         }
-        /* Position radio options immediately to the right of the parameter label text */
+        /* Position radio options horizontally next to the parameter label text */
         div[role="radiogroup"][aria-label="Sd"] {
             position: absolute !important;
             left: 1.8rem !important;
+            display: flex !important;
+            flex-direction: row !important;
+            white-space: nowrap !important;
             z-index: 2 !important;
         }
         div[role="radiogroup"][aria-label="Vas"] {
             position: absolute !important;
             left: 2.1rem !important;
+            display: flex !important;
+            flex-direction: row !important;
+            white-space: nowrap !important;
             z-index: 2 !important;
         }
         div[role="radiogroup"][aria-label="Xmax"] {
             position: absolute !important;
             left: 2.7rem !important;
+            display: flex !important;
+            flex-direction: row !important;
+            white-space: nowrap !important;
             z-index: 2 !important;
         }
-        /* Hide the redundant red radio button next to Fs (Hz) while preserving row height */
-        div[role="radiogroup"][aria-label="Fs (Hz)"] label {
-            display: none !important;
-        }
+
 
         h3, h4 {
             font-size: 1.02rem !important;
