@@ -287,9 +287,18 @@ with dim_col:
             p_r2_1, p_r2_2, p_r2_3, _ = st.columns(4)
             drv_offset_in = p_r2_1.number_input(f"Driver Offset ({len_lbl})", value=round(p_data["drv_off"] / len_scale, 2), help="Distance from inner rear wall (S6) to center of driver")
 
-            if preset == "Type O (Standard)":
-                tap_off_in = H_low_in / 2.0
-                exit_sz_in = p_r2_2.number_input(f"Exit Height ({len_lbl})", value=round(p_data["exit_sz"] / len_scale, 2), help="Width/height of the downward-firing shared exit mouth (S5)")
+                        if preset == "Type O (Standard)":
+                exit_sz_in = p_r2_2.number_input(
+                    f"Exit Width ({len_lbl})",
+                    value=round(p_data["exit_sz"] / len_scale, 2),
+                    help="Width of the downward-firing shared exit mouth (S5)"
+                )
+                tap_off_in = p_r2_3.number_input(
+                    f"Exit Offset ({len_lbl})",
+                    value=round(p_data["exit_sz"] / (2.0 * len_scale), 2),
+                    help="Distance from the inner left wall to the center of the downward exit mouth (S5)"
+                )
+                h_metric_col = p_r2_4
             else:
                 tap_off_in = p_r2_2.number_input(
                     f"LTR Tap Offset ({len_lbl})",
@@ -297,6 +306,7 @@ with dim_col:
                     help="Distance from the exit mouth to center of the H_Low opening into the high tuned resonator"
                 )
                 exit_sz_in = tap_off_in
+                h_metric_col = p_r2_3
 
             t_mm = t_box_in * len_scale
             L_ext_mm = L_ext_in * len_scale
@@ -309,7 +319,59 @@ with dim_col:
             bends = p_data["bends"]
             H_high_mm = max(50.0, H_ext_mm - (bends + 2) * t_mm - bends * H_low_mm)
             H_exit_mm = exit_mm if preset == "Type O (Standard)" else H_high_mm
-            p_r2_3.metric("Derived H_high", f"{H_high_mm / len_scale:.1f} {len_lbl}")
+            h_metric_col.metric("Derived H_high", f"{H_high_mm / len_scale:.1f} {len_lbl}")
+
+            if preset == "Type O End-Firing":
+                open_l_mm = np.clip(tap_mm - 0.5 * H_low_mm, t_mm, L_ext_mm - t_mm - H_low_mm)
+                open_r_mm = open_l_mm + H_low_mm
+                drv_cx_mm = np.clip((L_ext_mm - t_mm) - drv_mm, open_r_mm + t_mm + 80.0, L_ext_mm - t_mm - 80.0)
+
+                L_S1_S2_mm = max(50.0, drv_cx_mm - (open_r_mm + t_mm))
+                right_turn_mm = max(40.0, (L_ext_mm - t_mm) - drv_cx_mm) + (H_low_mm + t_mm)
+                top_run_mm = max(100.0, L_ext_mm - 2.0 * t_mm - H_low_mm)
+                left_turn_mm = (H_low_mm + t_mm) + max(40.0, tap_mm - (t_mm + 0.5 * H_low_mm))
+                L_S2_S3_mm = right_turn_mm + top_run_mm + left_turn_mm
+                L_S3_J_mm = max(40.0, 0.5 * H_low_mm + t_mm + 0.5 * H_high_mm)
+
+                L_S6_S7_mm = max(50.0, drv_mm)
+                L_S7_S8_mm = max(50.0, drv_cx_mm - open_r_mm)
+                L_S8_J_mm = max(40.0, H_low_mm)
+                L_J_S5_mm = max(50.0, open_l_mm)
+            elif preset == "Type O (Standard)":
+                # Fixed S1/S3 drop at left wall; movable downward exit S5 centered at tap_mm
+                open_r_mm = t_mm + H_low_mm
+                drv_cx_mm = np.clip((L_ext_mm - t_mm) - drv_mm, open_r_mm + t_mm + 80.0, L_ext_mm - t_mm - 80.0)
+                exit_cx_mm = np.clip(t_mm + tap_mm, t_mm + 0.5 * exit_mm, L_ext_mm - t_mm - 0.5 * exit_mm)
+
+                L_S1_S2_mm = max(50.0, drv_cx_mm - (open_r_mm + t_mm))
+                right_turn_mm = max(40.0, (L_ext_mm - t_mm) - drv_cx_mm) + (H_low_mm + t_mm)
+                top_run_mm = max(100.0, L_ext_mm - 2.0 * t_mm - H_low_mm)
+                left_turn_mm = (H_low_mm + t_mm) + (H_low_mm + t_mm)
+                L_S2_S3_mm = right_turn_mm + top_run_mm + left_turn_mm
+                L_S3_J_mm = max(40.0, 0.5 * H_high_mm + abs(exit_cx_mm - (t_mm + 0.5 * H_low_mm)))
+
+                L_S6_S7_mm = max(50.0, drv_mm)
+                L_S7_S8_mm = max(50.0, drv_cx_mm - (exit_cx_mm + 0.5 * exit_mm))
+                L_S8_J_mm = max(40.0, 0.5 * exit_mm)
+                L_J_S5_mm = max(40.0, 0.5 * H_high_mm + t_mm)
+            else:
+                open_r_mm = np.clip(L_ext_mm - tap_mm + 0.5 * H_low_mm, t_mm + 150.0, L_ext_mm - t_mm)
+                upper_run_mm = max(80.0, open_r_mm - t_mm - 0.5 * H_low_mm)
+                lower_run_mm = max(80.0, (L_ext_mm - tap_mm) - drv_mm)
+
+                L_S1_S2_mm = max(50.0, (open_r_mm - t_mm) - drv_mm)
+                L_S2_S3_mm = max(100.0, drv_mm + (bends - 1) * upper_run_mm + bends * (H_low_mm + t_mm))
+                L_S3_J_mm = max(40.0, H_low_mm + t_mm)
+                L_S6_S7_mm = max(50.0, drv_mm)
+                L_S7_S8_mm = max(50.0, lower_run_mm - 90.0)
+                L_S8_J_mm = 90.0
+                L_J_S5_mm = max(50.0, tap_mm)
+
+            H_high_in, H_exit_in = H_high_mm / len_scale, H_exit_mm / len_scale
+            L_S1_S2_in, L_S2_S3_in, L_S3_J_in = L_S1_S2_mm / len_scale, L_S2_S3_mm / len_scale, L_S3_J_mm / len_scale
+            L_S6_S7_in, L_S7_S8_in, L_S8_J_in = L_S6_S7_mm / len_scale, L_S7_S8_mm / len_scale, L_S8_J_mm / len_scale
+            L_J_S5_in = L_J_S5_mm / len_scale
+
 
             if preset == "Type O End-Firing":
                 # S1 starts at right face of vertical wall (open_r); S5 exit is on the left

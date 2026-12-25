@@ -133,37 +133,60 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
                 "S7": (drv_cx, t + H_high * 0.5), "S8": (open_r + 18, t + H_high * 0.5)
             })
 
-
-    elif preset == "Type O (Standard)":
-        ax.add_patch(patches.Rectangle((t, t), L_ext - 2 * t, H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
+        elif preset == "Type O (Standard)":
+        # Exit S5 & H_low drop chute are on the LEFT; Driver & Rear Wall S6 are on the RIGHT
         baffle_y = t + H_high
-        open_r = L_ext - t
-        open_l = open_r - H_low
-
-        ax.add_patch(patches.Rectangle((t, baffle_y), open_l - t, t, lw=1.0, ec="#94a3b8", fc="#334155"))
         y_low1 = baffle_y + t
-        ax.add_patch(patches.Rectangle((t, y_low1), L_ext - 2 * t, H_low, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
         mid_y = y_low1 + H_low
-        ax.add_patch(patches.Rectangle((t + H_low, mid_y), max(40.0, open_l - (t + H_low)), t, lw=1.0, ec="#94a3b8", fc="#334155"))
         y_low2 = mid_y + t
-        ax.add_patch(patches.Rectangle((t, y_low2), L_ext - 2 * t, H_low, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
 
-        exit_w = np.clip(exit_sz, 50.0, L_ext * 0.45)
-        ax.add_patch(patches.Rectangle((L_ext - t - exit_w, 0), exit_w, t, lw=1.2, ec="#fb923c", fc="#161b22"))
-        ax.text(L_ext - t - exit_w / 2.0, t + 14, f"Down Exit ({exit_sz/len_scale:.0f})", color="#fdba74", fontsize=7.0, ha="center")
+        open_l = t
+        open_r = t + H_low
 
-        drv_cx = np.clip(t + drv_x, t + cutout_mm * 0.48, open_l - cutout_mm * 0.48)
-        ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 3), cutout_mm, t + 6, lw=1.5, ec="#38bdf8", fc="#0f172a"))
-        ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.2, ha="center", va="center", fontweight="bold")
-        ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.4)
+        # Downward exit mouth S5 of width exit_sz centered at tap_off from left inner wall (t)
+        exit_w = np.clip(exit_sz, 50.0, L_ext * 0.55)
+        exit_cx = np.clip(t + tap_off, t + exit_w / 2.0, L_ext - t - exit_w / 2.0)
+        ex_l = exit_cx - exit_w / 2.0
+        ex_r = exit_cx + exit_w / 2.0
+
+        # Color zones: Yellow Exit Zone (left bottom), Orange High Chamber (right bottom), Blue Low Resonator (top)
+        ax.add_patch(patches.Rectangle((t, t), max(exit_w, ex_r - t), H_high, lw=0, fc="#eab308", alpha=0.45))
+        ax.add_patch(patches.Rectangle((max(t + exit_w, ex_r), t), (L_ext - t) - max(t + exit_w, ex_r), H_high, lw=0, fc="#ea580c", alpha=0.45))
+        ax.add_patch(patches.Rectangle((t, y_low1), L_ext - 2 * t, (H_ext - t) - y_low1, lw=0, fc="#0284c7", alpha=0.35))
+
+        # Solid Outer Perimeter Walls (Bottom wall open across downward exit mouth ex_l..ex_r)
+        ax.add_patch(patches.Rectangle((0, H_ext - t), L_ext, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Top
+        ax.add_patch(patches.Rectangle((0, 0), t, H_ext, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Left wall
+        ax.add_patch(patches.Rectangle((L_ext - t, 0), t, H_ext, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Right rear wall
+        if ex_l > 0:
+            ax.add_patch(patches.Rectangle((0, 0), ex_l, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom-left floor
+        if ex_r < L_ext:
+            ax.add_patch(patches.Rectangle((ex_r, 0), L_ext - ex_r, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom-right floor
+
+        # Solid Internal Walls (Horizontal baffle from open_r to right wall + vertical chute wall at open_r + middle divider)
+        ax.add_patch(patches.Rectangle((open_r, baffle_y), (L_ext - t) - open_r, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+        ax.add_patch(patches.Rectangle((open_r, baffle_y), t, mid_y - baffle_y + t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+        div_r = L_ext - t - H_low
+        if div_r > open_r + t + 20:
+            ax.add_patch(patches.Rectangle((open_r, mid_y), div_r - open_r, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+
+        # Dashed Throat Opening, Downward Exit Mouth & Driver on Right Baffle
+        ax.plot([open_l, open_r], [baffle_y + t / 2.0, baffle_y + t / 2.0], color="#38bdf8", ls="--", lw=1.5, zorder=5)
+        ax.plot([ex_l, ex_r], [t / 2.0, t / 2.0], color="#facc15", ls="--", lw=1.5, zorder=5)
+
+        drv_cx = np.clip((L_ext - t) - drv_x, open_r + t + cutout_mm * 0.52, (L_ext - t) - cutout_mm * 0.48)
+        ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, baffle_y - 4), cutout_mm, t + 8, lw=1.6, ec="#f97316", fc="#0f172a", zorder=6))
+        ax.text(drv_cx, baffle_y + t / 2.0, "Driver", color="#ffedd5", fontsize=7.2, ha="center", va="center", fontweight="bold", zorder=7)
+        ax.text(exit_cx, t + H_high * 0.22, f"Down Exit S5\n(W={exit_w/len_scale:.0f}{len_lbl})", color="#fef08a", fontsize=7.0, ha="center", zorder=6)
 
         if show_nodes:
             _draw_nodes(ax, {
-                "S1": (open_r - 16, y_low2 + H_low * 0.5), "S2": (drv_cx, y_low1 + H_low * 0.4),
-                "S3": ((open_l + open_r) / 2.0, y_low1 + H_low * 0.5), "J": (L_ext - t - exit_w * 0.5, t + H_high * 0.45),
-                "S5": (L_ext - t - exit_w * 0.5, 10), "S6": (t + 16, t + H_high * 0.5),
-                "S7": (drv_cx, t + H_high * 0.5), "S8": (open_l - 35, t + H_high * 0.5)
+                "S1": (open_r + t + 14, y_low1 + H_low * 0.5), "S2": (drv_cx, y_low1 + H_low * 0.45),
+                "S3": ((open_l + open_r) * 0.5, y_low1 + H_low * 0.5), "J": (exit_cx, t + H_high * 0.5),
+                "S5": (exit_cx, 12), "S6": (L_ext - t - 16, t + H_high * 0.5),
+                "S7": (drv_cx, t + H_high * 0.5), "S8": (ex_r + 25, t + H_high * 0.5)
             })
+
     elif preset == "Type C":
         y_bot_blue = t
         y_div1 = y_bot_blue + H_low
