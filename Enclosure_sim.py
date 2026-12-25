@@ -50,6 +50,11 @@ st.markdown("""
             padding-top: 0 !important;
             padding-bottom: 0 !important;
         }
+        /* Uniform width for all unit pill buttons */
+        div[data-testid="stButtonGroup"] button {
+            min-width: 2.35rem !important;
+            justify-content: center !important;
+        }
         
         h3, h4 {
             font-size: 1.02rem !important;
@@ -241,7 +246,9 @@ with d1:
     )
 with d2:
     Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
-    st.markdown("<div style='height: 2.65rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='visibility: hidden; pointer-events: none;'>", unsafe_allow_html=True)
+    st.pills("Fs Spacer", ["Hz"], default="Hz", key="fs_spacer_pill", label_visibility="collapsed")
+    st.markdown("</div>", unsafe_allow_html=True)
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
 with d3:
     Vas_in = st.number_input("Vas", value=242.0, key="vas_val", help="Equivalent compliance volume")
