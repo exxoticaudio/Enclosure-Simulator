@@ -192,12 +192,12 @@ st.subheader("Driver Parameters & Enclosure Width")
 d1, d2, d3, d4 = st.columns(4)
 with d1:
     Sd_in = st.number_input(f"Sd ({area_lbl})", value=round(1225.0 / area_scale, 2), help="Effective piston radiating area of one driver")
-        Qes = st.number_input(
-        "Qes",
-        value=0.21,
-        format="%.3f",
-        help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
-    )
+    Qes = st.number_input(
+    "Qes",
+    value=0.21,
+    format="%.3f",
+    help="Electrical Q factor at Fs. If Qes is unavailable, set to 0 and enter Mms manually in Advanced Options."
+)
 with d2:
     Fs = st.number_input("Fs (Hz)", value=29.5, help="Free-air resonance frequency")
     Qms = st.number_input("Qms", value=14.0, help="Mechanical Q factor at Fs")
