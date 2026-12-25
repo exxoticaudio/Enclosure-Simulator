@@ -81,7 +81,7 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
 
     ax.add_patch(patches.Rectangle((0, 0), L_ext, H_ext, lw=1.6, ec="#94a3b8", fc="#1e293b"))
 
-     if preset == "Type O End-Firing":
+    if preset == "Type O End-Firing":
         ax.add_patch(patches.Rectangle((t, t), L_ext - t, H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
         baffle_y = t + H_high
 
