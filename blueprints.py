@@ -166,36 +166,54 @@ def draw_paraflex_blueprint(preset, L_ext, H_ext, t, H_low, H_high, drv_x, tap_o
             })
     elif preset == "Type C":
         y_bot_blue = t
-        ax.add_patch(patches.Rectangle((t, y_bot_blue), L_ext - 2 * t, H_low, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
         y_div1 = y_bot_blue + H_low
-        tap_cx = np.clip(L_ext - tap_off, t + H_low * 1.5, L_ext - t - H_low * 0.5)
+        y_orange = y_div1 + t
+        y_top_baffle = y_orange + H_high
+        y_top_blue = y_top_baffle + t
+
+        tap_cx = np.clip(L_ext - tap_off, t + H_low + t + H_low * 0.6, L_ext - H_low * 0.5)
         open_l = tap_cx - H_low / 2.0
         open_r = tap_cx + H_low / 2.0
 
-        ax.add_patch(patches.Rectangle((t, y_div1), open_l - t, t, lw=1.0, ec="#94a3b8", fc="#334155"))
-        if open_r < L_ext - t:
-            ax.add_patch(patches.Rectangle((open_r, y_div1), (L_ext - t) - open_r, t, lw=1.0, ec="#94a3b8", fc="#334155"))
+        # Color zones: Blue Low Resonator, Orange High Chamber, Yellow Shared Exit
+        ax.add_patch(patches.Rectangle((t, y_bot_blue), L_ext - 2 * t, H_low, lw=0, fc="#0284c7", alpha=0.35))
+        ax.add_patch(patches.Rectangle((t, y_div1), H_low, y_top_blue - y_div1, lw=0, fc="#0284c7", alpha=0.35))
+        ax.add_patch(patches.Rectangle((t, y_top_blue), L_ext - 2 * t, max(10.0, (H_ext - t) - y_top_blue), lw=0, fc="#0284c7", alpha=0.35))
 
-        y_orange = y_div1 + t
-        ax.add_patch(patches.Rectangle((t + H_low + t, y_orange), L_ext - (2 * t + H_low), H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
-        ax.add_patch(patches.Rectangle((t, y_orange), H_low, H_ext - y_orange - t, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
-        ax.add_patch(patches.Rectangle((t + H_low, y_orange), t, H_high + t, lw=1.0, ec="#94a3b8", fc="#334155"))
-        y_top_blue = y_orange + H_high + t
-        ax.add_patch(patches.Rectangle((t + H_low, y_top_blue), L_ext - 2 * t - H_low, H_low, lw=0.8, ec="#38bdf8", fc="#0c4a6e", alpha=0.50))
+        ax.add_patch(patches.Rectangle((t + H_low + t, y_orange), open_r - (t + H_low + t), H_high, lw=0, fc="#ea580c", alpha=0.45))
+        if open_r < L_ext:
+            ax.add_patch(patches.Rectangle((open_r, y_orange), L_ext - open_r, H_high, lw=0, fc="#eab308", alpha=0.45))
 
+        # Solid Outer Perimeter Walls (Right wall open across H_high exit mouth)
+        ax.add_patch(patches.Rectangle((0, 0), L_ext, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom
+        ax.add_patch(patches.Rectangle((0, H_ext - t), L_ext, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Top
+        ax.add_patch(patches.Rectangle((0, 0), t, H_ext, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Left wall
+        ax.add_patch(patches.Rectangle((L_ext - t, y_top_baffle), t, H_ext - y_top_baffle, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Top-right S1 cap
+        ax.add_patch(patches.Rectangle((L_ext - t, 0), t, y_orange, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom-right cap
+
+        # Solid Inner Walls framing the nested Orange Chamber
+        ax.add_patch(patches.Rectangle((t + H_low, y_div1), t, H_high + 2 * t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Inner left S6 wall
+        ax.add_patch(patches.Rectangle((t + H_low + t, y_top_baffle), L_ext - (t + H_low + t), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Top baffle
+        ax.add_patch(patches.Rectangle((t + H_low + t, y_div1), max(0.0, open_l - (t + H_low + t)), t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom floor left of tap
+        if open_r < L_ext:
+            ax.add_patch(patches.Rectangle((open_r, y_div1), L_ext - open_r, t, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))  # Bottom lip right of tap
+
+        # Dashed Throat Opening & Driver on Top Baffle
+        ax.plot([open_l, open_r], [y_div1 + t / 2.0, y_div1 + t / 2.0], color="#38bdf8", ls="--", lw=1.5, zorder=5)
         drv_cx = np.clip(t + H_low + t + drv_x, t + H_low + t + cutout_mm * 0.48, L_ext - t - cutout_mm * 0.48)
-        ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, y_orange + H_high - 3), cutout_mm, t + 6, lw=1.5, ec="#38bdf8", fc="#0f172a"))
-        ax.text(drv_cx, y_orange + H_high + t / 2.0, "Driver", color="#e0f2fe", fontsize=7.2, ha="center", va="center", fontweight="bold")
-        ax.plot([open_l, open_r], [y_div1 + t / 2.0, y_div1 + t / 2.0], color="#38bdf8", ls="--", lw=1.4)
-        ax.text(L_ext - tap_off / 2.0, y_orange + H_high * 0.25, f"Exit ({H_high/len_scale:.1f}{len_lbl})", color="#fdba74", fontsize=7.2, ha="center")
+        ax.add_patch(patches.Rectangle((drv_cx - cutout_mm / 2.0, y_top_baffle - 4), cutout_mm, t + 8, lw=1.6, ec="#f97316", fc="#0f172a", zorder=6))
+        ax.text(drv_cx, y_top_baffle + t / 2.0, "Driver", color="#ffedd5", fontsize=7.2, ha="center", va="center", fontweight="bold", zorder=7)
+        if open_r < L_ext:
+            ax.text((open_r + L_ext) / 2.0, y_orange + H_high * 0.25, f"Exit S5\n(E1={tap_off/len_scale:.0f}{len_lbl})", color="#fef08a", fontsize=7.0, ha="center", zorder=6)
 
         if show_nodes:
             _draw_nodes(ax, {
                 "S1": (L_ext - t - 16, y_top_blue + H_low * 0.5), "S2": (drv_cx, y_top_blue + H_low * 0.4),
-                "S3": (tap_cx, y_bot_blue + H_low * 0.5), "J": (tap_cx, y_orange + H_high * 0.35),
+                "S3": (tap_cx, y_bot_blue + H_low * 0.5), "J": ((open_r + L_ext) * 0.5, y_orange + H_high * 0.5),
                 "S5": (L_ext - 12, y_orange + H_high * 0.5), "S6": (t + H_low + t + 16, y_orange + H_high * 0.5),
                 "S7": (drv_cx, y_orange + H_high * 0.5), "S8": (open_l - 25, y_orange + H_high * 0.5)
             })
+
 
     else:  # Type A
         ax.add_patch(patches.Rectangle((t, t), L_ext - t, H_high, lw=1.0, ec="#fb923c", fc="#431407", alpha=0.55))
