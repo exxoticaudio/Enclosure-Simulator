@@ -492,7 +492,7 @@ with diag_col:
             len_scale, len_lbl, show_nodes
         )
         st.pyplot(pf_fig)
-else:
+    else:
      st.subheader("Live Enclosure Blueprint")
      drv_face = st.radio(
          "Driver Mounting",
