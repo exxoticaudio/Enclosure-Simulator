@@ -21,7 +21,7 @@ def _paraflex_side_positions(drv_cx, n_drv, W_mm, od_mm, cutout_mm, min_x, max_x
     xs = [cx_clamped - span / 2.0 + i * pitch for i in range(n_along)]
     return xs, draw_w
 
-def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, od_mm, is_ported, port_style, num_ports, p_dia_mm, p_w_mm, p_h_mm, p_len_mm, drivers_per_cab, W_disp, H_disp, D_disp, t_disp, len_lbl, fill_pct=0):
+def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, od_mm, is_ported, port_style, num_ports, p_dia_mm, p_w_mm, p_h_mm, p_len_mm, drivers_per_cab, W_disp, H_disp, D_disp, t_disp, len_lbl, fill_pct=0, drv_face="Front"):
     fig_bp, (ax_f, ax_s) = plt.subplots(1, 2, figsize=(5.4, 3.3), facecolor="#0e1117")
     for ax in (ax_f, ax_s):
         ax.set_facecolor("#161b22")
@@ -29,12 +29,12 @@ def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, od_mm, is_ported, port
         ax.axis("off")
 
     Wo, Ho, Do = W_mm + 2 * t_mm, H_mm + 2 * t_mm, D_mm + 2 * t_mm
+    top_mount = drv_face.startswith("Top")
 
     # --- FRONT VIEW ---
     ax_f.add_patch(patches.Rectangle((0, 0), Wo, Ho, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=1))
     ax_f.add_patch(patches.Rectangle((t_mm, t_mm), W_mm, H_mm, lw=1.0, ec="#94a3b8", fc="#1e293b", zorder=2))
 
-    # Determine port bounds first so multi-driver grid packs cleanly in remaining baffle zone
     port_top_y = t_mm
     if is_ported:
         if "Slot" in port_style:
@@ -56,35 +56,42 @@ def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, od_mm, is_ported, port
                 if "Aero" in port_style:
                     ax_f.add_patch(patches.Circle((px, py_c), pr * 1.25, lw=0.9, ec="#fde047", ls=":", fc="none", zorder=5))
 
-    # Optimal grid layout for 1..8 drivers with 10mm edge spacing on OD
+    # Grid layout for drivers (Front baffle OR Top panel)
     avail_w = max(40.0, W_mm - 16.0)
-    avail_h = max(40.0, (t_mm + H_mm) - port_top_y - 12.0)
+    avail_other = max(40.0, (D_mm - 16.0) if top_mount else ((t_mm + H_mm) - port_top_y - 12.0))
     best_r, best_cols, best_rows = 0.0, 1, 1
     for cols in range(1, drivers_per_cab + 1):
         rows = int(np.ceil(drivers_per_cab / cols))
         max_od_w = (avail_w - (cols - 1) * 10.0) / cols
-        max_od_h = (avail_h - (rows - 1) * 10.0) / rows
-        r_cand = min(cutout_mm / 2.0, max_od_w * 0.46, max_od_h * 0.46)
+        max_od_o = (avail_other - (rows - 1) * 10.0) / rows
+        r_cand = min(cutout_mm / 2.0, max_od_w * 0.46, max_od_o * 0.46)
         if r_cand > best_r:
             best_r, best_cols, best_rows = r_cand, cols, rows
 
     pitch_x = min(od_mm + 10.0, avail_w / max(1, best_cols))
-    pitch_y = min(od_mm + 10.0, avail_h / max(1, best_rows))
-    grid_cy = port_top_y + avail_h / 2.0
-    side_ys = []
-    placed = 0
-    for r_idx in range(best_rows):
-        in_this_row = min(best_cols, drivers_per_cab - placed)
-        cy = grid_cy + ((best_rows - 1) / 2.0 - r_idx) * pitch_y
-        side_ys.append(cy)
-        for c_idx in range(in_this_row):
-            cx = (Wo / 2.0) + (c_idx - (in_this_row - 1) / 2.0) * pitch_x
-            ax_f.add_patch(patches.Circle((cx, cy), best_r, lw=1.6, ec="#f97316", fc="#0f172a", zorder=4))
-            placed += 1
+    pitch_o = min(od_mm + 10.0, avail_other / max(1, best_rows))
+    side_coords = []
+
+    if not top_mount:
+        grid_cy = port_top_y + avail_other / 2.0
+        placed = 0
+        for r_idx in range(best_rows):
+            in_this_row = min(best_cols, drivers_per_cab - placed)
+            cy = grid_cy + ((best_rows - 1) / 2.0 - r_idx) * pitch_o
+            side_coords.append(cy)
+            for c_idx in range(in_this_row):
+                cx = (Wo / 2.0) + (c_idx - (in_this_row - 1) / 2.0) * pitch_x
+                ax_f.add_patch(patches.Circle((cx, cy), best_r, lw=1.6, ec="#f97316", fc="#0f172a", zorder=4))
+                placed += 1
+    else:
+        grid_cx_s = t_mm + D_mm / 2.0
+        for r_idx in range(best_rows):
+            cx_s = grid_cx_s + (r_idx - (best_rows - 1) / 2.0) * pitch_o
+            side_coords.append(cx_s)
 
     ax_f.set_xlim(-Wo * 0.08, Wo * 1.08)
     ax_f.set_ylim(-Ho * 0.14, Ho * 1.12)
-    ax_f.set_title("Front View", color="#e6edf3", fontsize=9, pad=2)
+    ax_f.set_title("Front View" + (" (Port Face)" if top_mount else ""), color="#e6edf3", fontsize=9, pad=2)
     ax_f.text(Wo / 2.0, -Ho * 0.09, f"W: {W_disp:.1f}{len_lbl}  H: {H_disp:.1f}{len_lbl}", color="#94a3b8", fontsize=7.5, ha="center")
 
     # --- SIDE CUTAWAY VIEW ---
@@ -101,22 +108,27 @@ def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, od_mm, is_ported, port
         if py_s + ph_draw < Ho - t_mm:
             ax_s.add_patch(patches.Rectangle((0, py_s + ph_draw), t_mm, (Ho - t_mm) - (py_s + ph_draw), lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
 
-        straight_len = min(p_len_mm, D_mm * 0.85)
-        ax_s.add_patch(patches.Rectangle((0, py_s), straight_len, ph_draw, lw=0, fc="#eab308", alpha=0.45, zorder=2))
+        max_straight = max(40.0, D_mm - ph_draw)
         ax_s.plot([t_mm / 2.0, t_mm / 2.0], [py_s, py_s + ph_draw], color="#facc15", ls="--", lw=1.4, zorder=5)
 
-        if p_len_mm <= D_mm * 0.85:
+        if p_len_mm <= max_straight:
+            straight_len = t_mm + p_len_mm
+            ax_s.add_patch(patches.Rectangle((0, py_s), straight_len, ph_draw, lw=0, fc="#eab308", alpha=0.45, zorder=2))
             if py_s > t_mm:
-                ax_s.add_patch(patches.Rectangle((t_mm, py_s - t_mm), straight_len - t_mm, t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
-            ax_s.add_patch(patches.Rectangle((t_mm, py_s + ph_draw), straight_len - t_mm, t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+                ax_s.add_patch(patches.Rectangle((t_mm, py_s - t_mm), p_len_mm, t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+            ax_s.add_patch(patches.Rectangle((t_mm, py_s + ph_draw), p_len_mm, t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
         else:
-            rem_len = min(p_len_mm - straight_len, H_mm * 0.55)
-            ax_s.add_patch(patches.Rectangle((straight_len - ph_draw, py_s + ph_draw), ph_draw, rem_len, lw=0, fc="#eab308", alpha=0.45, zorder=2))
+            # Flush L-bend: runs all the way to the rear inner wall (t_mm + D_mm) and turns upward along the rear wall
+            ax_s.add_patch(patches.Rectangle((0, py_s), t_mm + D_mm, ph_draw, lw=0, fc="#eab308", alpha=0.45, zorder=2))
+            rem_len = min(p_len_mm - max_straight, max(20.0, H_mm - (py_s - t_mm) - ph_draw - ph_draw * 0.5))
+            up_x = t_mm + D_mm - ph_draw
+            ax_s.add_patch(patches.Rectangle((up_x, py_s + ph_draw), ph_draw, rem_len, lw=0, fc="#eab308", alpha=0.45, zorder=2))
             if py_s > t_mm:
-                ax_s.add_patch(patches.Rectangle((t_mm, py_s - t_mm), straight_len, t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
-            ax_s.add_patch(patches.Rectangle((t_mm, py_s + ph_draw), max(0.0, (straight_len - ph_draw - t_mm) - t_mm), t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
-            ax_s.add_patch(patches.Rectangle((straight_len, py_s), t_mm, ph_draw + rem_len, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
-            ax_s.add_patch(patches.Rectangle((straight_len - ph_draw - t_mm, py_s + ph_draw), t_mm, rem_len, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+                ax_s.add_patch(patches.Rectangle((t_mm, py_s - t_mm), D_mm, t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+            # Inner L-corner wall stops ph_draw short of the rear wall so the throat stays open
+            horiz_wall_w = max(10.0, D_mm - ph_draw)
+            ax_s.add_patch(patches.Rectangle((t_mm, py_s + ph_draw), horiz_wall_w, t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
+            ax_s.add_patch(patches.Rectangle((up_x - t_mm, py_s + ph_draw), t_mm, rem_len + t_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
     else:
         ax_s.add_patch(patches.Rectangle((0, t_mm), t_mm, H_mm, lw=1.0, ec="#94a3b8", fc="#64748b", zorder=4))
         if fill_pct > 0:
@@ -127,8 +139,12 @@ def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, od_mm, is_ported, port
             )
             ax_s.text(stuff_x + stuff_depth / 2.0, t_mm + H_mm * 0.5, f"Polyfill\n({fill_pct}%)", color="#ddd6fe", fontsize=7.5, ha="center", va="center", zorder=3)
 
-    for cy in side_ys:
-        ax_s.add_patch(patches.Rectangle((-3, cy - best_r), t_mm + 6, best_r * 2.0, lw=1.5, ec="#f97316", fc="#0f172a", zorder=6))
+    if not top_mount:
+        for cy in side_coords:
+            ax_s.add_patch(patches.Rectangle((-3, cy - best_r), t_mm + 6, best_r * 2.0, lw=1.5, ec="#f97316", fc="#0f172a", zorder=6))
+    else:
+        for cx_s in side_coords:
+            ax_s.add_patch(patches.Rectangle((cx_s - best_r, Ho - t_mm - 3), best_r * 2.0, t_mm + 6, lw=1.5, ec="#f97316", fc="#0f172a", zorder=6))
 
     ax_s.set_xlim(-Do * 0.08, Do * 1.08)
     ax_s.set_ylim(-Ho * 0.14, Ho * 1.12)
@@ -137,6 +153,7 @@ def draw_box_blueprint(W_mm, H_mm, D_mm, t_mm, cutout_mm, od_mm, is_ported, port
 
     plt.tight_layout(pad=0.3)
     return fig_bp
+
 def _draw_nodes(ax, pts):
     for lbl, (x, y) in pts.items():
         ax.plot(x, y, "o", color="#facc15", markersize=3.5, zorder=6)

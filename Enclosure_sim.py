@@ -9,7 +9,7 @@ from blueprints import draw_box_blueprint, draw_paraflex_blueprint
 
 st.set_page_config(
     page_title="Enclosure Simulator",
-    page_icon="Enclosure Simulator Logo.png" if os.path.exists("Enclosure Simulator Logo.png") else None,
+    page_icon="EnclosureSim.png" if os.path.exists("EnclosurSim.png") else ("Enclosure Simulator Logo.png" if os.path.exists("Enclosure Simulator Logo.png") else None),
     layout="wide"
 )
 
@@ -492,15 +492,21 @@ with diag_col:
             len_scale, len_lbl, show_nodes
         )
         st.pyplot(pf_fig)
-    else:
-        st.subheader("Live Enclosure Blueprint")
-        bp_fig = draw_box_blueprint(
-            W_in * len_scale, H_box_in * len_scale, D_box_in * len_scale, t_box_in * len_scale,
-            cutout_draw_mm, od_draw_mm, preset == "Bass Reflex (Ported)", port_style, num_ports,
-            p_dia_in * len_scale, p_w_in * len_scale, p_h_in * len_scale, p_len_in * len_scale,
-            drivers_per_cab, W_in, H_box_in, D_box_in, t_box_in, len_lbl, fill_pct
-        )
-        st.pyplot(bp_fig)
+     else:
+     st.subheader("Live Enclosure Blueprint")
+     drv_face = st.radio(
+         "Driver Mounting",
+         ["Front (Same as Port)", "Top (Up-Firing)"],
+         horizontal=True
+     )
+     bp_fig = draw_box_blueprint(
+         W_in * len_scale, H_box_in * len_scale, D_box_in * len_scale, t_box_in * len_scale,
+         cutout_draw_mm, od_draw_mm, preset == "Bass Reflex (Ported)", port_style, num_ports,
+         p_dia_in * len_scale, p_w_in * len_scale, p_h_in * len_scale, p_len_in * len_scale,
+         drivers_per_cab, W_in, H_box_in, D_box_in, t_box_in, len_lbl, fill_pct, drv_face
+     )
+     st.pyplot(bp_fig)
+
 
 # --- CONVERT INPUTS TO SI UNITS & AUTO-DERIVE MISSING SPECS ---
 rho, c = 1.204, 343.0
@@ -577,19 +583,39 @@ else:
     H_box, D_box = (H_box_in * len_scale) * 1e-3, (D_box_in * len_scale) * 1e-3
     V_gross = W * H_box * D_box
     if preset == "Bass Reflex (Ported)":
-        p_len_m = (p_len_in * len_scale) * 1e-3
-        if "Slot" in port_style:
-            pw_m = W if "3 Shared" in port_style else (p_w_in * len_scale) * 1e-3
-            ph_m = (p_h_in * len_scale) * 1e-3
-            A_port_single = pw_m * ph_m
-            A_port_total = A_port_single
-        else:
-            pd_m = (p_dia_in * len_scale) * 1e-3
-            A_port_single = np.pi * (pd_m / 2.0)**2
-            A_port_total = A_port_single * num_ports
-        V_port_disp = A_port_total * p_len_m
-        k_end = {"Round Port (Unflanged)": 0.732, "Aero-Port (Flared Both Ends)": 0.850, "Slot Vent (No Shared Walls)": 0.732, "Slot Vent (1 Shared Wall)": 0.850, "Slot Vent (3 Shared Walls)": 1.150}.get(port_style, 0.732)
-        L_port_eff = p_len_m + k_end * (2.0 * np.sqrt(A_port_single / np.pi))
+     p_len_m = (p_len_in * len_scale) * 1e-3
+     if "Slot" in port_style:
+         pw_m = W if "3 Shared" in port_style else (p_w_in * len_scale) * 1e-3
+         ph_m = (p_h_in * len_scale) * 1e-3
+         A_port_single = pw_m * ph_m
+         A_port_total = A_port_single
+         is_folded = p_len_m > max(0.04, D_box - ph_m)
+     else:
+         pd_m = (p_dia_in * len_scale) * 1e-3
+         A_port_single = np.pi * (pd_m / 2.0)**2
+         A_port_total = A_port_single * num_ports
+         is_folded = p_len_m > max(0.04, D_box - pd_m)
+
+     V_port_disp = A_port_total * p_len_m
+     eff_port_style = port_style
+     if is_folded and "1 Shared" in port_style:
+         eff_port_style = "Slot Vent (2 Shared Walls - Folded)"
+     elif is_folded and "3 Shared" in port_style:
+         eff_port_style = "Slot Vent (4 Shared Walls - Folded)"
+
+     k_end = {
+         "Round Port (Unflanged)": 0.732,
+         "Aero-Port (Flared Both Ends)": 0.850,
+         "Slot Vent (No Shared Walls)": 0.732,
+         "Slot Vent (1 Shared Wall)": 0.850,
+         "Slot Vent (2 Shared Walls - Folded)": 0.980,
+         "Slot Vent (3 Shared Walls)": 1.150,
+         "Slot Vent (4 Shared Walls - Folded)": 1.250
+     }.get(eff_port_style, 0.732)
+     L_port_eff = p_len_m + k_end * (2.0 * np.sqrt(A_port_single / np.pi))
+     if is_folded and "Shared" in port_style:
+         diag_col.caption(f"Auto-Folded L-Port: Upgraded to **{eff_port_style}** (`k = {k_end:.2f}`)")
+
     else:
         A_port_total, L_port_eff, V_port_disp = 0.0, 0.0, 0.0
     V_net = max(0.002, (V_gross - v_disp - V_port_disp) * (1.0 + 0.15 * (fill_pct / 100.0)))
